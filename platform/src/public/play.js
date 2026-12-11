@@ -20,10 +20,11 @@ function navigate(event) {
   const map = location.hash === '#map';
   const home = !room && !map;
   byId('home').hidden = !home;
-  byId('journey').hidden = !room;
+  byId('room').hidden = !room;
   byId('map').hidden = !map;
   byId('map-wallet').open = false;
-  if (byId('stop-dialog').open) byId('stop-dialog').close();
+  byId('room-wallet').open = false;
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   const prefix = map ? 'map-' : 'room-';
   byId(prefix + 'balances').append(byId('balances'));
   byId(prefix + 'call').append(byId('call'));
@@ -54,18 +55,19 @@ function openStop(stop) {
 }
 byId('show-current').onclick = centerOnCurrent;
 new ResizeObserver(centerOnCurrent).observe(byId('map-viewport'));
-const mapViewport = byId('map-viewport');
-let dragOrigin;
-mapViewport.addEventListener('pointerdown', event => {
-  if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
-  dragOrigin = {x: event.clientX, y: event.clientY, left: mapViewport.scrollLeft, top: mapViewport.scrollTop};
-  mapViewport.setPointerCapture(event.pointerId);
-});
-mapViewport.addEventListener('pointermove', event => {
-  if (dragOrigin) mapViewport.scrollTo(dragOrigin.left + dragOrigin.x - event.clientX,
-    dragOrigin.top + dragOrigin.y - event.clientY);
-});
-mapViewport.addEventListener('lostpointercapture', () => { dragOrigin = undefined; });
+for (const viewport of [byId('map-viewport'),byId('room-viewport')]) {
+  let dragOrigin;
+  viewport.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+    dragOrigin = {x:event.clientX, y:event.clientY, left:viewport.scrollLeft, top:viewport.scrollTop};
+    viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (dragOrigin) viewport.scrollTo(dragOrigin.left + dragOrigin.x - event.clientX,
+      dragOrigin.top + dragOrigin.y - event.clientY);
+  });
+  viewport.addEventListener('lostpointercapture', () => { dragOrigin = undefined; });
+}
 function renderRoute(state) {
   const moved = routeState?.current !== state.current;
   routeState = state;
@@ -95,38 +97,84 @@ function renderRoute(state) {
   }));
   centerOnCurrent();
 }
+let selectedZone;
+
+function renderCatalog(state, zoneId) {
+  const zone = state.zones.find(z => z.id === zoneId);
+  if (!zone) return;
+  byId('zone-name').textContent = zone.name;
+  byId('catalog').replaceChildren();
+  for (const item of state.items.filter(i => i.zone === zoneId)) {
+    const row = element('div',undefined,'item');
+    row.append(element('span',item.name),element('strong',
+      state.purchased.includes(item.id) ? 'В квартире' : item.price + ' ❄'));
+    byId('catalog').append(row);
+  }
+}
+function renderRoom(state) {
+  byId('decor').replaceChildren();
+  for (const item of state.items.filter(i => state.purchased.includes(i.id))) {
+    const decor = element('span',item.decoration,'decoration');
+    decor.setAttribute('role','img'); decor.setAttribute('aria-label',item.name);
+    decor.style.left = item.x + '%'; decor.style.top = item.y + '%';
+    byId('decor').append(decor);
+  }
+  if (!byId('room-zones').childElementCount) {
+    for (const [index,zone] of state.zones.entries()) {
+      const button = element('button',undefined,'room-object');
+      button.type = 'button';
+      button.dataset.zone = zone.id;
+      button.setAttribute('aria-haspopup','dialog');
+      button.append(element('span',zone.name,'map-label'));
+      if (zone.id !== 'table') {
+        const anchor = state.items.find(item => item.zone === zone.id);
+        button.style.left = (anchor?.x ?? (index + 1) * 100 / (state.zones.length + 1)) + '%';
+        button.style.top = (anchor?.y ?? 50) + '%';
+      }
+      button.onclick = () => {
+        selectedZone = zone.id;
+        renderCatalog(routeState,selectedZone);
+        byId('room-wallet').open = false;
+        byId('catalog-dialog').showModal();
+      };
+      byId('room-zones').append(button);
+    }
+  }
+  if (byId('catalog-dialog').open) renderCatalog(state,selectedZone);
+  if (state.finale.video !== lastVideo) {
+    if (byId('video-dialog').open) byId('video-dialog').close();
+    lastVideo = state.finale.video;
+    byId('television').hidden = !lastVideo;
+    byId('find-tv').hidden = !lastVideo;
+  }
+}
+byId('television').onclick = () => {
+  if (!lastVideo) return;
+  byId('room-wallet').open = false;
+  const video = element('video');
+  video.controls = true;
+  video.playsInline = true;
+  video.src = lastVideo;
+  byId('player').replaceChildren(video);
+  byId('video-dialog').showModal();
+  void video.play().catch(() => {});
+};
+byId('video-dialog').addEventListener('close',() => {
+  byId('player').querySelector('video')?.pause();
+  byId('player').replaceChildren();
+});
+byId('find-tv').onclick = () => byId('television').focus();
+const roomViewport = byId('room-viewport');
+new ResizeObserver(() => {
+  roomViewport.scrollTo(roomViewport.scrollWidth * .535 - roomViewport.clientWidth / 2,
+    (roomViewport.scrollHeight - roomViewport.clientHeight) / 2);
+}).observe(roomViewport);
 synchronize(state => {
   byId('map-img').src = '/media/' + state.images.map;
   byId('room-img').src = '/media/' + state.images.apartment;
   renderBalances(state.teams);
   renderRoute(state);
-  byId('catalog').replaceChildren();
-  byId('decor').replaceChildren();
-  for (const zone of state.zones) {
-    byId('catalog').append(element('h2',zone.name));
-    for (const item of state.items.filter(i => i.zone === zone.id)) {
-      const bought = state.purchased.includes(item.id);
-      const row = element('div',undefined,'item');
-      row.append(element('span',item.name),element('strong',bought ? 'В квартире' : item.price + ' ❄'));
-      byId('catalog').append(row);
-      if (bought) {
-        const decor = element('span',item.decoration,'decoration');
-        decor.setAttribute('role','img'); decor.setAttribute('aria-label',item.name);
-        decor.style.left = item.x + '%'; decor.style.top = item.y + '%';
-        byId('decor').append(decor);
-      }
-    }
-  }
-  if (state.finale.video !== lastVideo) {
-    lastVideo = state.finale.video;
-    byId('player').replaceChildren();
-    if (lastVideo) {
-      const player = element('video');
-      player.src = lastVideo; player.controls = true; player.playsInline = true; player.preload = 'metadata';
-      byId('player').append(player);
-    }
-    byId('finale').hidden = !lastVideo;
-  }
+  renderRoom(state);
   byId('call').replaceChildren();
   if (state.finale.call) {
     const call = element('a','Открыть общий звонок','button');
