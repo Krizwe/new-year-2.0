@@ -5,6 +5,7 @@
   <title>Новогоднее путешествие</title><link rel="stylesheet" href="public/style.css">
   <link rel="stylesheet" href="public/landing.css">
   <link rel="stylesheet" href="public/map.css">
+  <link rel="stylesheet" href="public/catalog.css">
   <script src="public/sync.js" defer></script><script src="public/play.js" defer></script>
 </head>
 <body>
@@ -74,9 +75,14 @@
     <div id="room-call"><div id="call"></div></div>
     <button type="button" class="map-control" id="find-tv" hidden>К телевизору</button>
   </div>
-  <dialog id="catalog-dialog" class="map-paper room-dialog" aria-labelledby="zone-name">
-    <h2 id="zone-name"></h2><div id="catalog"></div>
-    <form method="dialog"><button>Закрыть</button></form>
+  <dialog id="catalog-dialog" aria-labelledby="zone-name">
+    <div class="detail-stage" aria-hidden="true"><div id="detail-decor"></div></div>
+    <form method="dialog" class="detail-back"><button autofocus>← К комнате</button></form>
+    <section class="product-shelf">
+      <h2 id="zone-name"></h2>
+      <div id="catalog" role="group" aria-labelledby="zone-name"></div>
+      <p>Заказ через капитана</p>
+    </section>
   </dialog>
   <dialog id="video-dialog" class="map-paper room-dialog" aria-labelledby="video-title">
     <h2 id="video-title">Поздравление</h2><div id="player"></div>
