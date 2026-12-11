@@ -54,10 +54,10 @@ export function createApp(config: GameConfig) {
   function asset(url: string, file: URL | string, type: string) {
     assets.set(url, {type, data:readFileSync(file)});
   }
-  for (const name of ['style.css','landing.css','play.js','admin.js','login.js','sync.js']) {
+  for (const name of ['style.css','landing.css','map.css','play.js','admin.js','login.js','sync.js']) {
     asset('/public/' + name,new URL('./public/' + name,import.meta.url),name.endsWith('.css')?'text/css':'text/javascript');
   }
-  for (const name of ['cover-map','cover-room','cover-pine','cover-snow','cover-grain','cover-paper']) {
+  for (const name of ['cover-map','cover-room','cover-pine','cover-snow','cover-grain','cover-paper','map-bus']) {
     asset('/public/' + name + '.webp',new URL('./public/' + name + '.webp',import.meta.url),'image/webp');
   }
   for (const image of Object.values(config.images)) asset('/media/' + image,join(mediaDir,image),'image/webp');
