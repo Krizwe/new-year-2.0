@@ -1,0 +1,120 @@
+.route-map {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #d7ddd3;
+  font-family: Georgia, serif;
+}
+.map-accessible {
+  position: absolute; width: 1px; height: 1px; margin: 0;
+  overflow: hidden; clip-path: inset(50%);
+}
+#map-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #75674f80 transparent;
+}
+.map-world {
+  position: relative;
+  width: max(100%, 177.778dvh);
+  aspect-ratio: 16 / 9;
+}
+#map-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  user-select: none; -webkit-user-drag: none;
+}
+.map-toolbar, .map-dock {
+  position: absolute;
+  left: max(1rem, env(safe-area-inset-left));
+  right: max(1rem, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  pointer-events: none;
+}
+.map-toolbar { top: max(1rem, env(safe-area-inset-top)); justify-content: space-between; }
+.map-dock { bottom: max(1rem, env(safe-area-inset-bottom)); justify-content: flex-end; align-items: end; }
+.map-toolbar > *, .map-dock > * { pointer-events: auto; }
+.map-control, #map-call a {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55em;
+  min-height: 44px; margin: 0; padding: .52rem .95rem;
+  border: 2px solid #b8995e; border-radius: .6rem;
+  box-shadow: inset 0 0 0 1px #f8dd9c44, 0 2px 5px #202d2b77;
+  background: #1d3e32 url("cover-grain.webp") repeat;
+  color: #fff1cc; font: 600 1.05rem/1.2 Georgia, serif;
+  text-decoration: none; cursor: pointer;
+}
+.map-control:hover, #map-call a:hover { border-color: #f5dfa8; }
+.map-control > span { font-size: 1.2em; }
+#map-wallet { position: relative; }
+#map-wallet summary { list-style: none; }
+#map-wallet summary::-webkit-details-marker { display: none; }
+.map-paper, .map-label {
+  color: #382910; background: #f5dfb4 url("cover-paper.webp") repeat;
+  border: 1px solid #806438; box-shadow: 0 2px 5px #222b2666;
+}
+#map-balances {
+  position: absolute; right: 0; top: calc(100% + .45rem);
+  width: min(19rem, 88vw); padding: .3rem .95rem; border-radius: .5rem;
+}
+#map-balances li:last-child { border-bottom: 0; }
+.map-marker {
+  position: absolute; display: flex; align-items: center; flex-direction: column;
+  transform: translate(-50%, -48px); min-width: 48px;
+  padding: 0; border: 0; border-radius: .45rem;
+  background: transparent; color: #fff8d9;
+}
+.map-marker:disabled { background: transparent; color: #eee5d3; opacity: 1; }
+.map-flag {
+  position: relative; display: block; width: 4px; height: 48px;
+  background: linear-gradient(to right,#584321,#d5b567,#634b2a);
+  border-radius: 2px; box-shadow: 1px 1px 1px #46351f66;
+  font: bold 0/1 Georgia, serif;
+}
+.map-flag::before {
+  content: attr(data-number); position: absolute; left: 2px; top: 3px;
+  width: 31px; height: 24px; padding: 3px 6px 0 0;
+  background: #31654c; border-block: 2px solid #ba9c60;
+  clip-path: polygon(0 0,100% 5%,78% 48%,100% 97%,0 100%);
+  font: bold 17px/1 Georgia, serif;
+}
+.map-flag::after {
+  content: ""; position: absolute; top: -2px; left: -2px;
+  width: 8px; height: 8px; border-radius: 50%; background: #f3d890; border: 1px solid #816333;
+}
+.map-marker:disabled .map-flag::before { background: #626865; }
+.map-label {
+  display: block; padding: .18rem .6rem; border-radius: .3rem;
+  font: 600 clamp(.85rem,1.15vw,1.1rem)/1.15 Georgia, serif; white-space: nowrap;
+}
+.map-marker[aria-current] .map-label { color: #fff2ce; background: #214837; border-color: #c19d55; }
+.map-marker:hover:enabled .map-label { outline: 2px solid #f9dd9d; }
+#bus {
+  position: absolute; transform: translate(-108%, -75%);
+  width: clamp(48px,5.7vw,90px); height: auto; pointer-events: none;
+  filter: drop-shadow(0 2px 1px #443b2399);
+}
+#map-status {
+  position: absolute; top: 4.5rem; left: 1rem; max-width: min(22rem, 70vw);
+  pointer-events: none;
+}
+#stop-dialog {
+  width: min(27rem, calc(100% - 2rem)); max-height: 70dvh; overflow: auto;
+  padding: 1.25rem 1.5rem; border-radius: .75rem;
+}
+#stop-dialog h2 { margin: 0; }
+#stop-dialog form { text-align: right; }
+#stop-dialog::backdrop { background: #152e233d; }
+@media (max-width: 480px) {
+  .map-toolbar,.map-dock { left: .6rem; right: .6rem; }
+  .map-toolbar { top: max(.6rem, env(safe-area-inset-top)); }
+  .map-control { font-size: .98rem; }
+}

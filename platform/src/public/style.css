@@ -18,13 +18,9 @@ h2{font-size:1.65rem;margin:1.3rem 0 .7rem}
 aside,.panel,.narrow form{padding:1.2rem;border:1px solid var(--line);border-radius:.65rem;background:#fffcf4}
 aside{margin-top:1rem}aside h2,.panel h2{margin-top:0}
 figure{position:relative;margin:0}figure img,video{display:block;width:100%;height:auto;border-radius:.55rem}
-.stops{display:flex;gap:.3rem 1rem;flex-wrap:wrap;margin:1rem 0;padding:0;list-style:none}
-.stops li{padding:.24rem .55rem;color:#58625a}
-.stops [aria-current]{border-bottom:3px solid #975033;color:var(--ink);font-weight:650}
 .balances{margin:0;padding:0;list-style:none}.balances li,.item{padding:.8rem 0;border-bottom:1px solid var(--line)}
 .balances strong,.item strong{white-space:nowrap}
 .decoration{position:absolute;transform:translate(-50%,-50%);font-size:clamp(1.7rem,4vw,3rem)}
-#bus{display:grid;place-items:center;position:absolute;transform:translate(-50%,-72%);width:2.5rem;height:2.5rem;border:2px solid var(--pine);border-radius:50%;background:#fff6dc;box-shadow:0 2px 8px #1a322a55;font-size:1.4rem}
 button,.button{display:inline-block;padding:.65rem 1rem;border:1px solid var(--pine);border-radius:.35rem;background:var(--pine);color:white;font:inherit;text-decoration:none;cursor:pointer}
 button:disabled{background:#e6e3d7;color:#555b53;border-color:var(--line);cursor:default}
 .quiet{border-color:#8fa698;padding:.3rem .65rem}

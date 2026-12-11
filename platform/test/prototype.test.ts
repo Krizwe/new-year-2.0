@@ -68,6 +68,11 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.goBack();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','Старт');
+    assert.equal(await guest.getByRole('link',{name:/квартир/i}).count(),0);
+    assert.equal(await guest.getByRole('button',{name:'Тестовый город',exact:true}).isDisabled(),true);
+    await guest.getByRole('button',{name:'Старт',exact:true}).click();
+    await guest.getByRole('dialog',{name:'Старт',exact:true}).waitFor();
+    await guest.getByRole('button',{name:'Закрыть',exact:true}).click();
     const initial = await state();
     assert.deepEqual(initial.teams.map(t => t.balance),[0,0,0,0]);
     assert.deepEqual(initial.purchased,[]);
@@ -97,8 +102,10 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.getByRole('img',{name:'Автобус: Тестовый город'}).waitFor();
     await desk.getByLabel('Количество').fill(String(item.price + 3));
     await desk.getByRole('button',{name:'Начислить',exact:true}).click();
+    await guest.locator('#map-wallet summary').click();
     await waitText(guest,'#balances li',String(item.price + 3) + ' ❄');
-    await guest.getByRole('link',{name:'Квартира',exact:true}).click();
+    await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     const sent = desk.waitForRequest(req => req.url().endsWith('/api/admin/command') && req.postDataJSON().type === 'buy');
     await desk.getByRole('button',{name:'Провести покупку'}).click();
     const submitted = (await sent).postDataJSON();
@@ -129,7 +136,8 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal((await state()).finale.video,undefined);
     assert.equal((await participant.request.get('/api/finale/video')).status(),404);
     await desk.getByRole('button',{name:'Открыть поздравление'}).click();
-    await guest.getByRole('link',{name:'Квартира',exact:true}).click();
+    await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     await guest.locator('video').waitFor();
     const range = await participant.request.get('/api/finale/video',{headers:{Range:'bytes=0-7'}});
     assert.equal(range.status(),206); assert.equal((await range.body()).length,8);
