@@ -7,9 +7,15 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node src/server.ts"
+    "start": "node src/server.ts",
+    "check:config": "node src/config.ts",
+    "admin:add": "node src/add-admin.ts",
+    "test:prototype": "node --test test/prototype.test.ts"
   },
   "dependencies": {
     "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
   }
 }

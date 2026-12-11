@@ -1,0 +1,11 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Панель ведущего</title><link rel="stylesheet" href="/public/style.css"><script defer src="/public/sync.js"></script><script defer src="/public/admin.js"></script></head>
+<body><header><div class="bar"><a class="brand" href="/">Новогоднее путешествие</a><button class="quiet" id="logout">Выйти</button></div></header>
+<main><h1>Панель ведущего</h1><p id="connection" role="status">Загружаем состояние игры…</p>
+<p id="result" role="status"></p><button id="retry" hidden>Повторить отправку</button>
+<div class="layout"><div>
+<section class="panel"><h2>Маршрут</h2><p id="current"></p><button id="advance" disabled>Следующая остановка</button></section>
+<section class="panel"><h2>Начисление снежинок</h2><form id="credit"><label>Команда<select name="team"></select></label><label>Количество<input name="amount" type="number" min="1" max="2147483647" step="1" required></label><button disabled>Начислить</button></form></section>
+<section class="panel"><h2>Покупка</h2><form id="buy"><label>Предмет<select name="item"></select></label><p id="quote"></p><button disabled>Провести покупку</button></form></section>
+<section class="panel"><h2>Финал</h2><div class="actions"><button id="openVideo" disabled>Открыть поздравление</button><button id="openCall" disabled>Открыть общий звонок</button></div></section></div>
+<aside><h2>Снежинки команд</h2><ul class="balances" id="balances"></ul></aside></div></main></body></html>

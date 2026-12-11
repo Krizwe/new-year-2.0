@@ -1,4 +1,11 @@
 *
 !package.json
+!package-lock.json
+!config/
+!config/**
+!migrations/
+!migrations/**
+!media/
+!media/**
 !src/
 !src/**

@@ -1,21 +1,17 @@
-import pg from 'pg';
 import { createApp } from './app.ts';
+import { loadConfig } from './config.ts';
+import { initialize, pool } from './db.ts';
 
-const pool = new pg.Pool({
-  max: 4,
-  connectionTimeoutMillis: 2000,
-  query_timeout: 2000,
-});
-pool.on('error', (error: Error) => console.error('PostgreSQL:', error.message));
-
-const server = createApp(async () => {
-  await pool.query('SELECT 1');
-});
-
-server.listen(3000, '0.0.0.0');
-
-function stop() {
-  server.close(() => { void pool.end(); });
+try {
+  const config = loadConfig();
+  await initialize(config);
+  const server = createApp(config);
+  server.listen(Number(process.env.PORT || 3000), process.env.HOST || '0.0.0.0');
+  const stop = () => server.close(() => { void pool.end(); });
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+} catch (error) {
+  console.error(error);
+  await pool.end();
+  process.exitCode = 1;
 }
-process.once('SIGINT', stop);
-process.once('SIGTERM', stop);
