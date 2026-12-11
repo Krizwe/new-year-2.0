@@ -23,7 +23,7 @@
   pointer-events: none;
 }
 .landing::before { left: 0; }
-.landing::after { right: 0; transform: scaleX(-1); }
+.landing::after { right: 0; transform: scaleX(-1); background-size: 100% auto, 60% auto; }
 .landing-sheet {
   width: min(87.5vw, 156svh, 106rem);
   margin-inline: auto;
