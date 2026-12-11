@@ -135,7 +135,10 @@ test('Сквозной сценарий с PostgreSQL и независимым�
 
     const finalState = await state();
     const port = server.address().port;
-    await new Promise<void>(resolve => server.close(() => resolve()));
+    await new Promise<void>(resolve => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    });
     await initialize(config);
     server = createApp(config);
     server.listen(port,'127.0.0.1'); await once(server,'listening');
