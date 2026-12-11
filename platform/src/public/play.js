@@ -1,12 +1,23 @@
 'use strict';
 const byId = id => document.getElementById(id);
-function navigate() {
+if (location.protocol === 'file:') {
+  for (const link of document.querySelectorAll('a[href="/admin"]')) link.href = 'http://localhost:3000/admin';
+}
+function navigate(event) {
   const room = location.hash === '#room';
+  const home = !room && location.hash !== '#map';
+  byId('home').hidden = !home;
+  byId('journey').hidden = home;
   byId('map').hidden = room;
   byId('room').hidden = !room;
   for (const [id,active] of [['map-tab',!room],['room-tab',room]]) {
     if (active) byId(id).setAttribute('aria-current','page');
     else byId(id).removeAttribute('aria-current');
+  }
+  if (event) {
+    const section = home ? 'home' : room ? 'room' : 'map';
+    byId(section).querySelector('h1').focus({preventScroll:true});
+    window.scrollTo(0,0);
   }
 }
 window.addEventListener('hashchange',navigate);

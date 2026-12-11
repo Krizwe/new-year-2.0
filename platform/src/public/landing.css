@@ -1,0 +1,109 @@
+.landing {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  max-width: none;
+  padding: 3.5rem 0 2rem;
+  overflow: clip;
+  background: #183329 url("cover-grain.webp") repeat;
+  color: #ffedc8;
+  font-family: "Times New Roman", Georgia, serif;
+}
+.landing::before,
+.landing::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  width: clamp(6rem, 14vw, 16rem);
+  background: url("cover-pine.webp") left top / 100% auto no-repeat,
+              url("cover-snow.webp") left bottom / 82% auto no-repeat;
+  pointer-events: none;
+}
+.landing::before { left: 0; }
+.landing::after { right: 0; transform: scaleX(-1); }
+.landing-sheet {
+  width: min(87.5vw, 156svh, 106rem);
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.landing h1 {
+  margin: 0 0 3.25cqw;
+  color: inherit;
+  text-align: center;
+  font: bold 6.65cqw/1.1 "Times New Roman", Georgia, serif;
+  letter-spacing: -.012em;
+  text-shadow: 0 2px 3px #09241e;
+}
+.postcards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4cqw;
+}
+.postcard {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: clamp(3px, .35cqw, 6px) solid #c79b56;
+  border-radius: 2.4cqw;
+  background: #f9dfad url("cover-paper.webp") repeat;
+  box-shadow: 0 0 0 1px #4d351e, inset 0 0 0 2px #f5d899, 0 5px 12px #0b201d80;
+  text-decoration: none;
+  color: #422906;
+}
+.postcard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #76592f;
+  border-radius: calc(2.4cqw - 4px);
+  pointer-events: none;
+}
+.postcard > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 710 / 460;
+  object-fit: cover;
+}
+.postcard-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4em;
+  padding: .65cqw 2.8cqw 1.2cqw;
+  border-top: 2px solid #eed19c;
+  font-size: 4.4cqw;
+  font-weight: 600;
+  line-height: 1.13;
+}
+.postcard-label > span { font-family: Georgia, serif; font-weight: 400; }
+.postcard:hover { border-color: #ffe0a2; }
+.landing a:focus-visible { outline: 3px solid #fff8df; outline-offset: 5px; }
+.landing footer { display: flex; justify-content: flex-end; margin: 3.15cqw 1cqw 0; }
+.organizers {
+  display: inline-flex; align-items: center; gap: .65em;
+  min-height: 44px; color: #fae7bc; text-decoration: none;
+  font-size: clamp(1rem, 2.05cqw, 2.2rem);
+}
+.organizers:hover { text-decoration: underline; }
+.organizers i {
+  display: inline-block; position: relative; width: .77em; height: .54em;
+  margin-top: .18em; border: .08em solid currentColor; border-radius: .1em;
+}
+.organizers i::before {
+  content: ""; position: absolute; left: 13%; right: 13%; bottom: 100%; height: .41em;
+  border: .08em solid currentColor; border-bottom: 0; border-radius: .4em .4em 0 0;
+}
+@media (max-width: 640px) {
+  .landing { padding: 2.5rem 0 1.5rem; }
+  .landing-sheet { width: min(86vw, 27rem); }
+  .landing h1 { font-size: clamp(2.2rem, 10cqw, 3rem); margin-bottom: 1.45rem; }
+  .postcards { grid-template-columns: 1fr; gap: 1rem; }
+  .postcard { border-radius: 1.15rem; }
+  .postcard::after { border-radius: calc(1.15rem - 3px); }
+  .postcard-label { padding: .4rem 1.15rem .55rem; font-size: 1.85rem; }
+  .landing footer { margin: .8rem .25rem 0; }
+}
