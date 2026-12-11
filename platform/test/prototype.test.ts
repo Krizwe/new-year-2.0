@@ -62,6 +62,11 @@ test('Сквозной сценарий с PostgreSQL и независимым�
 
     assert.equal((await participant.request.get('/api/health')).status(),200);
     await guest.goto('/');
+    await guest.getByRole('heading',{name:'Новогоднее путешествие'}).waitFor();
+    await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
+    await guest.getByRole('heading',{name:'Квартира Дяди Фёдора'}).waitFor();
+    await guest.goBack();
+    await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','Старт');
     const initial = await state();
     assert.deepEqual(initial.teams.map(t => t.balance),[0,0,0,0]);

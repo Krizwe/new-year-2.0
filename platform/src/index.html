@@ -3,22 +3,40 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Новогоднее путешествие</title><link rel="stylesheet" href="public/style.css">
+  <link rel="stylesheet" href="public/landing.css">
   <script src="public/sync.js" defer></script><script src="public/play.js" defer></script>
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="#map">Новогоднее путешествие</a><a href="/admin">Вход для ведущего</a></div></header>
+<main id="home" class="landing">
+  <div class="landing-sheet">
+    <h1 tabindex="-1">Новогоднее путешествие</h1>
+    <div class="postcards">
+      <a class="postcard" href="#map">
+        <img src="public/cover-map.webp" width="710" height="460" alt="">
+        <span class="postcard-label">На карту<span aria-hidden="true">→</span></span>
+      </a>
+      <a class="postcard" href="#room">
+        <img src="public/cover-room.webp" width="710" height="460" alt="">
+        <span class="postcard-label">В квартиру<span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+    <footer><a class="organizers" href="/admin"><i aria-hidden="true"></i>Для организаторов</a></footer>
+  </div>
+</main>
+<div id="journey" hidden>
+<header><div class="bar"><a class="brand" href="#home">Новогоднее путешествие</a><a href="/admin">Вход для ведущего</a></div></header>
 <main>
   <nav aria-label="Разделы путешествия"><a href="#map" id="map-tab">Карта маршрута</a><a href="#room" id="room-tab">Квартира</a></nav>
   <p role="status" id="connection">Загружаем состояние игры…</p>
   <div class="layout">
     <section id="map">
-      <h1>Карта маршрута</h1>
+      <h1 tabindex="-1">Карта маршрута</h1>
       <figure><img id="map-img" src="../media/map.webp" alt="Иллюстрированная карта зимнего маршрута"><span id="bus" role="img" hidden>🚌</span></figure>
       <ol class="stops" id="stops" aria-label="Остановки маршрута"></ol>
       <h2 id="current"></h2><div id="dialogue"></div>
     </section>
     <section id="room" hidden>
-      <h1>Квартира Дяди Фёдора</h1>
+      <h1 tabindex="-1">Квартира Дяди Фёдора</h1>
       <figure><img id="room-img" src="../media/room.webp" alt="Стол, окно и телевизор в квартире Дяди Фёдора"><div id="decor"></div></figure>
       <div id="catalog"></div>
       <section id="finale" hidden><h2>Поздравление</h2><div id="player"></div></section>
@@ -26,4 +44,5 @@
     <aside><h2>Снежинки команд</h2><ul class="balances" id="balances"></ul><div id="call"></div></aside>
   </div>
 </main>
+</div>
 </body></html>
