@@ -1,0 +1,48 @@
+import pg from 'pg';
+import { readFileSync } from 'node:fs';
+import type { GameConfig } from './config.ts';
+
+export const pool = new pg.Pool({ max: 8, connectionTimeoutMillis: 3000, statement_timeout: 5000 });
+pool.on('error', error => console.error('PostgreSQL:', error.message));
+
+export async function transaction<T>(run: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await run(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}
+
+export async function initialize(config: GameConfig) {
+  await transaction(async client => {
+    await client.query('SELECT pg_advisory_xact_lock(7200101)');
+    await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY)');
+    const installed = await client.query('SELECT version FROM schema_migrations WHERE version=1');
+    if (!installed.rowCount) {
+      const migration = readFileSync(new URL('../migrations/001-foundation.sql', import.meta.url), 'utf8');
+      await client.query(migration);
+      for (const [position, stop] of config.route.entries()) {
+        await client.query('INSERT INTO route_stops VALUES ($1,$2)', [stop.id, position]);
+      }
+      for (const team of config.teams) await client.query('INSERT INTO accounts(team) VALUES ($1)', [team.id]);
+      await client.query('INSERT INTO game(id,stop_id) VALUES (1,$1)', [config.route[0].id]);
+      await client.query('INSERT INTO schema_migrations VALUES (1)');
+    }
+    const stops = await client.query('SELECT id FROM route_stops ORDER BY position');
+    const teams = await client.query('SELECT team FROM accounts ORDER BY team');
+    if (JSON.stringify(stops.rows.map(row => row.id)) !== JSON.stringify(config.route.map(s => s.id)) ||
+        JSON.stringify(teams.rows.map(row => row.team)) !== JSON.stringify(config.teams.map(t => t.id).sort())) {
+      throw new Error('Маршрут или команды изменились. Для нового сценария укажите отдельную базу или примените миграцию.');
+    }
+    for (const row of (await client.query('SELECT item, zone, slot, team FROM purchases')).rows) {
+      const item = config.items.find(i => i.id === row.item);
+      if (item?.zone !== row.zone || item?.slot !== row.slot || config.zones.find(z => z.id === row.zone)?.team !== row.team)
+        throw new Error('Конфигурация изменила размещение купленного предмета: ' + row.item);
+    }
+  });
+}
