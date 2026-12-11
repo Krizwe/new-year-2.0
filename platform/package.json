@@ -1,0 +1,15 @@
+{
+  "name": "new-year-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts"
+  },
+  "dependencies": {
+    "pg": "8.16.3"
+  }
+}
