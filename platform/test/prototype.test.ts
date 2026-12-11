@@ -65,6 +65,8 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.getByRole('heading',{name:'Новогоднее путешествие'}).waitFor();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     await guest.getByRole('heading',{name:'Квартира Дяди Фёдора'}).waitFor();
+    assert.equal(await guest.getByRole('link',{name:/карт/i}).count(),0);
+    assert.equal(await guest.getByRole('button',{name:/Смотреть поздравление/}).count(),0);
     await guest.goBack();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','Старт');
@@ -106,10 +108,14 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await waitText(guest,'#balances li',String(item.price + 3) + ' ❄');
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
+    const table = guest.getByRole('button',{name:zone.name,exact:true});
+    await table.click();
+    await waitText(guest,'#catalog',item.price + ' ❄');
     const sent = desk.waitForRequest(req => req.url().endsWith('/api/admin/command') && req.postDataJSON().type === 'buy');
     await desk.getByRole('button',{name:'Провести покупку'}).click();
     const submitted = (await sent).postDataJSON();
     await waitText(guest,'#catalog','В квартире');
+    await guest.getByRole('button',{name:'Закрыть',exact:true}).click();
     await guest.getByRole('img',{name:item.name,exact:true}).waitFor();
     assert.equal((await send(admin,buy,submitted.requestId)).status(),200);
     assert.equal((await send(admin,{type:'credit',team:zone.team,amount:7},submitted.requestId)).status(),409);
@@ -117,19 +123,22 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     const afterBuy = await state();
     assert.equal(afterBuy.teams.find(t => t.id===zone.team).balance,3);
     assert.deepEqual(afterBuy.purchased,[item.id]);
-    await guest.reload(); await waitText(guest,'#catalog','В квартире');
+    await guest.reload();
+    await table.click(); await waitText(guest,'#catalog','В квартире');
+    await guest.keyboard.press('Escape');
     assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true);
 
     await participant.setOffline(true);
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
     await waitText(guest,'#connection','Нет связи');
-    await waitText(guest,'#catalog','В квартире');
+    await guest.getByRole('img',{name:item.name,exact:true}).waitFor();
     const advance = {type:'advance',version:afterBuy.version};
     const moves = await Promise.all([send(admin,advance),send(other,advance)]);
     assert.deepEqual(moves.map(r => r.status()).sort(),[200,409]);
     await participant.setOffline(false);
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await guest.getByRole('link',{name:'Карта маршрута'}).click();
+    await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','У Дяди Фёдора');
     await desk.getByRole('button',{name:'Открыть общий звонок'}).click();
     await guest.getByRole('link',{name:'Открыть общий звонок'}).waitFor();
@@ -138,12 +147,16 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await desk.getByRole('button',{name:'Открыть поздравление'}).click();
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
+    const television = guest.getByRole('button',{name:/Смотреть поздравление/});
+    await television.click();
     await guest.locator('video').waitFor();
     const range = await participant.request.get('/api/finale/video',{headers:{Range:'bytes=0-7'}});
     assert.equal(range.status(),206); assert.equal((await range.body()).length,8);
     await guest.locator('video').evaluate(async (v: HTMLVideoElement) => { v.muted=true; await v.play(); });
     await guest.waitForFunction(() => document.querySelector('video').currentTime > 0);
-    await guest.reload(); await guest.locator('video').waitFor();
+    await guest.keyboard.press('Escape');
+    await guest.locator('video').waitFor({state:'detached'});
+    await guest.reload(); await television.waitFor();
     await guest.getByRole('link',{name:'Открыть общий звонок'}).waitFor();
 
     const finalState = await state();
@@ -156,7 +169,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     server = createApp(config);
     server.listen(port,'127.0.0.1'); await once(server,'listening');
     assert.deepEqual(await state(),finalState);
-    await guest.reload(); await guest.locator('video').waitFor();
+    await guest.reload(); await television.click(); await guest.locator('video').waitFor();
     assert.equal((await admin.request.get('/admin',{maxRedirects:0})).status(),200);
     const log = await pool.query('SELECT count(*)::int AS count FROM operations');
     assert.equal(log.rows[0].count,6);

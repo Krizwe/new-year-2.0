@@ -35,9 +35,9 @@
   </div>
   <div class="map-toolbar">
     <a class="map-control" href="#home"><span aria-hidden="true">←</span> Главное меню</a>
-    <details id="map-wallet">
+    <details id="map-wallet" class="scene-wallet">
       <summary class="map-control"><span aria-hidden="true">❄</span> Снежинки</summary>
-      <div class="map-paper" id="map-balances"></div>
+      <div class="map-paper scene-balances" id="map-balances"></div>
     </details>
   </div>
   <div id="map-status"></div>
@@ -50,22 +50,37 @@
     <form method="dialog"><button>Закрыть</button></form>
   </dialog>
 </main>
-<div id="journey" hidden>
-<header><div class="bar"><a class="brand" href="#home">Новогоднее путешествие</a><a href="/admin">Вход для ведущего</a></div></header>
-<main>
-  <nav aria-label="Разделы путешествия"><a href="#home">Главное меню</a><a href="#map">Карта маршрута</a></nav>
-  <div id="room-status">
-  <p role="status" id="connection">Загружаем состояние игры…</p>
+<main id="room" class="route-map apartment" hidden>
+  <h1 class="map-accessible" tabindex="-1">Квартира Дяди Фёдора</h1>
+  <div id="room-viewport" tabindex="0" role="region" aria-label="Панорама квартиры">
+    <div class="map-world room-world">
+      <img id="room-img" src="../media/room.webp" alt="Стол, окно и телевизор в квартире Дяди Фёдора">
+      <div id="decor"></div>
+      <div id="room-zones" role="group" aria-label="Каталоги квартиры"></div>
+      <button id="television" class="room-object" type="button" aria-haspopup="dialog" hidden>
+        <span class="map-label">▶ Смотреть поздравление</span>
+      </button>
+    </div>
   </div>
-  <div class="layout">
-    <section id="room">
-      <h1 tabindex="-1">Квартира Дяди Фёдора</h1>
-      <figure><img id="room-img" src="../media/room.webp" alt="Стол, окно и телевизор в квартире Дяди Фёдора"><div id="decor"></div></figure>
-      <div id="catalog"></div>
-      <section id="finale" hidden><h2>Поздравление</h2><div id="player"></div></section>
-    </section>
-    <aside><h2>Снежинки команд</h2><div id="room-balances"><ul class="balances" id="balances"></ul></div><div id="room-call"><div id="call"></div></div></aside>
+  <div class="map-toolbar">
+    <a class="map-control" href="#home"><span aria-hidden="true">←</span> Главное меню</a>
+    <details id="room-wallet" class="scene-wallet">
+      <summary class="map-control"><span aria-hidden="true">❄</span> Снежинки</summary>
+      <div class="map-paper scene-balances" id="room-balances"><ul class="balances" id="balances"></ul></div>
+    </details>
   </div>
+  <div id="room-status"><p role="status" id="connection">Загружаем состояние игры…</p></div>
+  <div class="map-dock">
+    <div id="room-call"><div id="call"></div></div>
+    <button type="button" class="map-control" id="find-tv" hidden>К телевизору</button>
+  </div>
+  <dialog id="catalog-dialog" class="map-paper room-dialog" aria-labelledby="zone-name">
+    <h2 id="zone-name"></h2><div id="catalog"></div>
+    <form method="dialog"><button>Закрыть</button></form>
+  </dialog>
+  <dialog id="video-dialog" class="map-paper room-dialog" aria-labelledby="video-title">
+    <h2 id="video-title">Поздравление</h2><div id="player"></div>
+    <form method="dialog"><button>Закрыть</button></form>
+  </dialog>
 </main>
-</div>
 </body></html>
