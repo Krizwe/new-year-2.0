@@ -207,6 +207,18 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     for (const stop of config.route.slice(4)) {
       assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
       await waitText(desk,'#current','Сейчас: ' + stop.name);
+      if (stop.id === 'town-4') {
+        await waitText(guest,'#current','Город Щелкунчика');
+        await guest.locator('#show-current').click();
+        await city(stop.name).click();
+        await waitText(guest,'#stop-name','Щелкунчик');
+        assert.equal(await guest.locator('#portrait').evaluate(el =>
+          new DOMMatrix(getComputedStyle(el).transform).a),-1);
+        await city('Далее').click();
+        await city('К заданию').click();
+        await waitText(guest,'.story-task',stop.task.text);
+        await guest.locator('#stop-dialog .quiet').click();
+      }
     }
     await waitText(guest,'#current','У Дяди Фёдора');
     await desk.getByRole('button',{name:'Открыть общий звонок'}).click();

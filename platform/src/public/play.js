@@ -131,11 +131,15 @@ function openStop(index) {
   line = 0;
   const stop = routeState.route[index];
   byId('map-wallet').open = false;
-  byId('stop-name').textContent = stop.name;
+  const scene = stop.portrait === 'nutcracker';
+  const dialog = byId('stop-dialog');
+  dialog.classList.toggle('nutcracker',scene);
+  byId('stop-name').textContent = scene ? 'Щелкунчик' : stop.name;
+  dialog.querySelector('.quiet').textContent = scene ? '← К карте' : 'Закрыть';
   byId('portrait').dataset.guide = stop.portrait || 'bus';
   byId('start-error').hidden = true;
   renderStory();
-  if (!byId('stop-dialog').open) byId('stop-dialog').showModal();
+  if (!dialog.open) dialog.showModal();
   byId('next-line').focus();
   if (!index && !routeState.treeReceived) void collectTree();
 }

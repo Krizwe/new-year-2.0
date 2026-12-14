@@ -67,7 +67,7 @@ export function loadConfig(path = process.env.GAME_CONFIG || defaultPath): GameC
         point.every(n => Number.isFinite(n) && n >= 0 && n <= 100)), field + '.via');
     }
     if (stop.portrait !== undefined)
-      check(['squirrel','hare','bear','owl'].includes(stop.portrait), field + '.portrait');
+      check(['squirrel','hare','bear','owl','nutcracker'].includes(stop.portrait), field + '.portrait');
     for (const n of [stop.x,stop.y]) check(Number.isFinite(n) && n >= 0 && n <= 100, field + ': координаты');
     check(Array.isArray(stop.dialogue) && stop.dialogue.length, field + '.dialogue');
     stop.dialogue.forEach(line => string(line, field + '.dialogue'));
