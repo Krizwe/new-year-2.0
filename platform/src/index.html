@@ -36,6 +36,7 @@
   </div>
   <div class="map-toolbar">
     <a class="map-control" href="#home"><span aria-hidden="true">←</span> Главное меню</a>
+    <button type="button" class="map-control" id="help" aria-label="Как играть">?<span>Как играть</span></button>
     <details id="map-wallet" class="scene-wallet">
       <summary class="map-control"><span aria-hidden="true">❄</span> Снежинки</summary>
       <div class="map-paper scene-balances" id="map-balances"></div>
@@ -46,9 +47,25 @@
     <div id="map-call"></div>
     <button type="button" id="show-current" class="map-control" hidden>К автобусу <span aria-hidden="true">⌖</span></button>
   </div>
-  <dialog id="stop-dialog" class="map-paper" aria-labelledby="stop-name">
-    <h2 id="stop-name"></h2><div id="dialogue"></div>
-    <form method="dialog"><button>Закрыть</button></form>
+  <dialog id="instructions" class="map-paper" aria-labelledby="help-title">
+    <h2 id="help-title">Как играть</h2>
+    <p>Едем к Дяде Фёдору на Новый год! По пути нас ждут четыре города. Нажмите «Старт», чтобы забрать ёлку для общей квартиры.</p>
+    <p>Ведущий двигает автобус. Нажимайте на флажки, читайте задания и передавайте ответы капитану. К пройденным остановкам можно вернуться.</p>
+    <p>За задания команды получают снежинки. Через главное меню зайдите в квартиру, выберите украшение и попросите капитана передать заказ ведущему.</p>
+    <form method="dialog"><button class="map-control" autofocus>К карте</button></form>
+  </dialog>
+  <dialog id="stop-dialog" aria-labelledby="stop-name">
+    <div id="portrait" aria-hidden="true"></div>
+    <section>
+      <h2 id="stop-name"></h2>
+      <div id="dialogue" aria-live="polite"></div>
+      <p id="start-error" role="alert" hidden>Нет связи. Чтобы забрать ёлку, откройте старт ещё раз после подключения.</p>
+      <div class="story-actions">
+        <form method="dialog"><button class="quiet">Закрыть</button></form>
+        <button id="return-current" hidden>К текущей остановке</button>
+        <button id="next-line" autofocus>Далее</button>
+      </div>
+    </section>
   </dialog>
 </main>
 <main id="room" class="route-map apartment" hidden>
@@ -56,6 +73,7 @@
   <div id="room-viewport" tabindex="0" role="region" aria-label="Панорама квартиры">
     <div class="map-world room-world">
       <img id="room-img" src="../media/room.webp" alt="Стол, окно и телевизор в квартире Дяди Фёдора">
+      <img id="room-tree" src="public/fir.webp" alt="Ёлка с лесной остановки" hidden>
       <div id="decor"></div>
       <div id="room-zones" role="group" aria-label="Каталоги квартиры"></div>
       <button id="television" class="room-object" type="button" aria-haspopup="dialog" hidden>
@@ -73,6 +91,7 @@
   <div id="room-status"><p role="status" id="connection">Загружаем состояние игры…</p></div>
   <div class="map-dock">
     <div id="room-call"><div id="call"></div></div>
+    <button type="button" class="map-control" id="find-tree" hidden>К ёлке</button>
     <button type="button" class="map-control" id="find-tv" hidden>К телевизору</button>
   </div>
   <dialog id="catalog-dialog" aria-labelledby="zone-name">

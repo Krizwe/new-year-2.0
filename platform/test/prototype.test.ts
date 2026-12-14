@@ -21,6 +21,9 @@ test('Конфигурация указывает поле ошибки до з�
     [c => { c.items[0].price = -1; }, /price/],
     [c => { c.items[0].zone = 'missing'; }, /zone/],
     [c => { c.route[1].id = c.route[0].id; }, /route/],
+    [c => { c.route[1].via = [[10,105]]; }, /via/],
+    [c => { c.route[1].portrait = 'unknown'; }, /portrait/],
+    [c => { c.route[2].task.url = 'about:blank'; }, /task.url/],
     [c => { c.finale.call = 'about:blank'; }, /finale.call/],
     [c => { c.images.map = 'missing.webp'; }, /images.map/],
   ] as const) {
@@ -69,13 +72,30 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal(await guest.getByRole('button',{name:/Смотреть поздравление/}).count(),0);
     await guest.goBack();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
+    const help = guest.getByRole('dialog',{name:'Как играть'});
+    await help.waitFor();
+    await help.getByRole('button').click();
+    await guest.reload();
+    assert.equal(await help.isVisible(),false);
+    await guest.getByRole('button',{name:'Как играть'}).click();
+    await help.getByRole('button').click();
     await waitText(guest,'#current','Старт');
     assert.equal(await guest.getByRole('link',{name:/квартир/i}).count(),0);
-    assert.equal(await guest.getByRole('button',{name:'Тестовый город',exact:true}).isDisabled(),true);
+    assert.equal(await guest.locator('.map-marker:disabled').count(),5);
+    const beforeStart = await state();
+    assert.equal(beforeStart.treeReceived,false);
+    assert.equal(beforeStart.route.length,6);
+    assert.ok(beforeStart.route.slice(1).every(p => !p.task && !p.dialogue));
+    const granted = guest.waitForResponse(res => res.url().endsWith('/api/start'));
     await guest.getByRole('button',{name:'Старт',exact:true}).click();
+    assert.equal((await granted).status(),200);
+    await other.request.post('/api/start',{data:{}});
     await guest.getByRole('dialog',{name:'Старт',exact:true}).waitFor();
     await guest.getByRole('button',{name:'Закрыть',exact:true}).click();
     const initial = await state();
+    assert.equal(initial.treeReceived,true);
+    assert.equal(initial.version,beforeStart.version+1);
+    assert.equal(initial.current,0);
     assert.deepEqual(initial.teams.map(t => t.balance),[0,0,0,0]);
     assert.deepEqual(initial.purchased,[]);
     assert.deepEqual(initial.finale,{});
@@ -100,8 +120,21 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal((await send(admin,{...buy,team:'window'})).status(),400);
 
     await desk.getByRole('button',{name:'Следующая остановка'}).click();
-    await waitText(guest,'#current','Тестовый город');
-    await guest.getByRole('img',{name:'Автобус: Тестовый город'}).waitFor();
+    await waitText(guest,'#current','Город 1');
+    await guest.getByRole('img',{name:'Автобус: Город 1'}).waitFor();
+    await guest.waitForFunction(() => document.getElementById('bus').style.transform !== '');
+    await guest.waitForFunction(() => document.getElementById('bus').style.left === '30%');
+    await guest.reload();
+    await waitText(guest,'#current','Город 1');
+    assert.equal(await guest.locator('#bus').evaluate(el => el.style.transform),'');
+    const city = name => guest.getByRole('button',{name,exact:true});
+    await city('Город 1').click();
+    await waitText(guest,'#dialogue',config.route[1].dialogue[0]);
+    await city('Далее').click();
+    await waitText(guest,'#dialogue',config.route[1].dialogue[1]);
+    await city('К заданию').click();
+    await waitText(guest,'.story-task',config.route[1].task.text);
+    await city('Закрыть').click();
     await desk.getByLabel('Количество').fill(String(item.price + 3));
     await desk.getByRole('button',{name:'Начислить',exact:true}).click();
     await guest.locator('#map-wallet summary').click();
@@ -109,12 +142,18 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     const table = guest.getByRole('button',{name:zone.name,exact:true});
+    await guest.locator('#room-tree').waitFor();
+    await city('К ёлке').click();
+    const tree = await guest.locator('#room-tree').boundingBox();
+    assert.ok(tree.x >= 0 && tree.x + tree.width <= 390);
     await table.click();
     await waitText(guest,'#catalog',item.price + ' ❄');
     const product = guest.locator('#catalog .product-card').first();
     await product.click();
     assert.equal(await product.getAttribute('aria-pressed'),'true');
     await guest.locator('#detail-decor .detail-item').waitFor();
+    const shelf = await guest.locator('.product-shelf').boundingBox();
+    assert.ok(shelf.x > 195 && shelf.height > 800);
     assert.deepEqual((await state()).purchased,[]);
     await product.click();
     assert.equal(await guest.locator('#detail-decor .detail-item').count(),0);
@@ -147,6 +186,28 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
+    await waitText(guest,'#current','Город 2');
+    assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),'22%');
+    await city('Город 2').click();
+    await city('Далее').click();
+    assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
+    await waitText(guest,'#current','Город 3');
+    await waitText(guest,'#dialogue',config.route[2].dialogue[1]);
+    await city('К заданию').click();
+    await waitText(guest,'.story-task','Прошедшее задание');
+    assert.equal(await guest.locator('.story-task a').getAttribute('href'),config.route[2].task.url);
+    await city('К текущей остановке').click();
+    await waitText(guest,'#stop-name','Город 3');
+    await city('Закрыть').click();
+    await city('Город 1').click();
+    await city('Далее').click();
+    await city('К заданию').click();
+    await waitText(guest,'.story-task','Прошедшее задание');
+    await city('Закрыть').click();
+    for (const stop of config.route.slice(4)) {
+      assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
+      await waitText(desk,'#current','Сейчас: ' + stop.name);
+    }
     await waitText(guest,'#current','У Дяди Фёдора');
     await desk.getByRole('button',{name:'Открыть общий звонок'}).click();
     await guest.getByRole('link',{name:'Открыть общий звонок'}).waitFor();
@@ -180,10 +241,21 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.reload(); await television.click(); await guest.locator('video').waitFor();
     assert.equal((await admin.request.get('/admin',{maxRedirects:0})).status(),200);
     const log = await pool.query('SELECT count(*)::int AS count FROM operations');
-    assert.equal(log.rows[0].count,6);
+    assert.equal(log.rows[0].count,9);
     await desk.getByRole('button',{name:'Выйти'}).click(); await desk.waitForURL('**/login');
     assert.equal((await send(admin,{type:'credit',team:zone.team,amount:1})).status(),401);
     assert.deepEqual(errors,[]);
+
+    // Reconstruct the three-stop database while keeping the purchases and open finale.
+    await pool.query(`DELETE FROM schema_migrations WHERE version=2;
+      ALTER TABLE game DROP COLUMN tree_received;
+      DELETE FROM route_stops WHERE position BETWEEN 2 AND 4;
+      UPDATE route_stops SET position=2 WHERE id='home'`);
+    await initialize(config);
+    assert.deepEqual(await state(),{...finalState,version:finalState.version+1});
+    await pool.query("UPDATE game SET stop_id='start',tree_received=false,video_open=false,call_open=false");
+    assert.equal((await send(other,{type:'advance',version:(await state()).version})).status(),200);
+    assert.equal((await state()).treeReceived,true);
   } finally {
     try {
       await browser?.close();

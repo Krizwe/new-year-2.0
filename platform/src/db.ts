@@ -33,6 +33,20 @@ export async function initialize(config: GameConfig) {
       await client.query('INSERT INTO game(id,stop_id) VALUES (1,$1)', [config.route[0].id]);
       await client.query('INSERT INTO schema_migrations VALUES (1)');
     }
+    if (!(await client.query('SELECT version FROM schema_migrations WHERE version=2')).rowCount) {
+      await client.query(readFileSync(new URL('../migrations/002-journey.sql', import.meta.url), 'utf8'));
+      await client.query('INSERT INTO schema_migrations VALUES (2)');
+    }
+    const journey = config.route.map(s => s.id).join(',');
+    if (journey === 'start,town,town-2,town-3,town-4,home') {
+      const {rows: [route]} = await client.query("SELECT string_agg(id, ',' ORDER BY position) AS ids FROM route_stops");
+      if (route.ids === 'start,town,home') {
+        // Keep the existing stop IDs, even for games that already reached the finish.
+        await client.query("UPDATE route_stops SET position=5 WHERE id='home'");
+        await client.query("INSERT INTO route_stops(id,position) VALUES ('town-2',2),('town-3',3),('town-4',4)");
+        await client.query('UPDATE game SET version=version+1');
+      }
+    }
     const stops = await client.query('SELECT id FROM route_stops ORDER BY position');
     const teams = await client.query('SELECT team FROM accounts ORDER BY team');
     if (JSON.stringify(stops.rows.map(row => row.id)) !== JSON.stringify(config.route.map(s => s.id)) ||

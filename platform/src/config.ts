@@ -5,7 +5,10 @@ import { join } from 'node:path';
 export const mediaDir = fileURLToPath(new URL('../media/', import.meta.url));
 const defaultPath = fileURLToPath(new URL('../config/prototype.json', import.meta.url));
 
-interface Stop { id: string; name: string; x: number; y: number; dialogue: string[]; task?: {text: string; url?: string} }
+interface Stop {
+  id: string; name: string; x: number; y: number; via?: [number,number][];
+  portrait?: string; dialogue: string[]; task?: {text: string; url?: string};
+}
 interface Team { id: string; name: string }
 interface Zone extends Team { team: string }
 interface Item extends Team { zone: string; slot: string; price: number; decoration: string; x: number; y: number }
@@ -59,6 +62,12 @@ export function loadConfig(path = process.env.GAME_CONFIG || defaultPath): GameC
   const config = data as unknown as GameConfig;
   for (const stop of config.route) {
     const field = 'route.' + stop.id;
+    if (stop.via !== undefined) {
+      check(Array.isArray(stop.via) && stop.via.every(point => Array.isArray(point) && point.length === 2 &&
+        point.every(n => Number.isFinite(n) && n >= 0 && n <= 100)), field + '.via');
+    }
+    if (stop.portrait !== undefined)
+      check(['squirrel','hare','bear','owl'].includes(stop.portrait), field + '.portrait');
     for (const n of [stop.x,stop.y]) check(Number.isFinite(n) && n >= 0 && n <= 100, field + ': координаты');
     check(Array.isArray(stop.dialogue) && stop.dialogue.length, field + '.dialogue');
     stop.dialogue.forEach(line => string(line, field + '.dialogue'));
