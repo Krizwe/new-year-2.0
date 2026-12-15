@@ -1,4 +1,24 @@
-#stop-dialog.nutcracker[open] {
+/* Each stop shares the same stage, dialogue card and controls. */
+[data-scene="nutcracker"] {
+  --town: url("nutcracker-town.webp");
+  --guide: url("nutcracker.webp");
+}
+[data-scene="queen"] {
+  --town: url("palace.webp");
+  --guide: url("queen.webp");
+  --focus: 33%;
+}
+[data-scene="cub"] {
+  --town: url("arctic.webp");
+  --guide: url("cub.webp");
+  --focus: 30%;
+}
+[data-scene="skater"] {
+  --town: url("rink.webp");
+  --guide: url("skater.webp");
+  --focus: 24%;
+}
+#stop-dialog[data-scene][open] {
   --edge: clamp(.7rem, 3.5vmin, 2.5rem);
   display: flex;
   align-items: end;
@@ -13,13 +33,13 @@
   border: 0;
   border-radius: 0;
   overflow: hidden;
-  background: #486887 url("nutcracker-town.webp") 65% center / cover no-repeat;
+  background: #486887 var(--town) var(--focus, 65%) center / cover no-repeat;
   color: #422906;
   font: clamp(1.15rem, 1.85vw, 1.85rem)/1.32 "Times New Roman", Georgia, serif;
 }
-.nutcracker #portrait {
+[data-scene] #portrait {
   position: absolute;
-  z-index: 1;
+  z-index: 0;
   top: 6%;
   right: -1%;
   width: min(74dvh, 45vw);
@@ -27,12 +47,35 @@
   min-height: 0;
   aspect-ratio: 2 / 3;
   margin: 0;
-  background: url("nutcracker.webp") center / contain no-repeat;
-  transform: scaleX(-1);
+  background: var(--guide) center top / contain no-repeat;
   filter: drop-shadow(4px 7px 7px #21140859);
   pointer-events: none;
 }
-.nutcracker section {
+[data-scene="nutcracker"] #portrait, [data-scene="skater"] #portrait { transform: scaleX(-1); }
+[data-scene="queen"] #portrait {
+  width: min(66dvh, 45vw);
+  top: auto;
+  bottom: 0;
+  right: 1%;
+}
+[data-scene="cub"] #portrait {
+  width: min(69dvh, 36vw);
+  aspect-ratio: 1;
+  top: auto;
+  bottom: 6%;
+  right: 3%;
+}
+[data-scene="cub"] #portrait::before {
+  content: ""; position: absolute; inset: 89% 0 -3%; z-index: -1;
+  background: radial-gradient(ellipse, #1d274680 0%, transparent 70%);
+}
+[data-scene="skater"] #portrait {
+  width: min(61dvh, 38vw);
+  top: auto;
+  bottom: 5%;
+  right: 2%;
+}
+[data-scene] section {
   position: relative;
   width: 59%;
   margin: 0 0 max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
@@ -45,34 +88,34 @@
   box-shadow: 0 0 0 1px #4d351e, inset 0 0 0 1px #76592f,
               inset 0 0 0 3px #f5d899, 0 5px 12px #0b201d80;
 }
-#stop-dialog.nutcracker h2 {
+#stop-dialog[data-scene] h2 {
   display: flex;
   align-items: center;
   color: #183329;
   font-family: inherit;
   font-size: 1.4em;
 }
-.nutcracker h2::after {
+[data-scene] h2::after {
   content: "";
   margin-left: .55em;
   height: 1px;
   flex: 1;
   background: #b48b4e;
 }
-.nutcracker #dialogue {
+[data-scene] #dialogue {
   min-height: 2.65em;
   margin: .5em 0 .6em;
   text-wrap: pretty;
 }
-.nutcracker .story-task { padding: 0; background: none; }
-.nutcracker .story-task h3, .nutcracker .story-task a { color: #183329; }
-.nutcracker .story-actions { justify-content: end; }
-.nutcracker .story-actions form {
+[data-scene] .story-task { padding: 0; background: none; }
+[data-scene] .story-task h3, [data-scene] .story-task a { color: #183329; }
+[data-scene] .story-actions { justify-content: end; }
+[data-scene] .story-actions form {
   position: fixed;
   top: max(1rem, env(safe-area-inset-top));
   left: max(1.3rem, env(safe-area-inset-left));
 }
-.nutcracker .story-actions button {
+[data-scene] .story-actions button {
   padding: .45em 1.1em;
   border: 2px solid #b8995e;
   border-radius: .6rem;
@@ -81,7 +124,7 @@
   box-shadow: inset 0 0 0 1px #f8dd9c44, 0 2px 5px #202d2b55;
   font: 600 clamp(1rem, 1.4vw, 1.35rem)/1.2 Georgia, serif;
 }
-.nutcracker #next-line::after {
+[data-scene] #next-line::after {
   content: "";
   display: inline-block;
   width: .36em;
@@ -91,29 +134,54 @@
   border-width: 2px 2px 0 0;
   transform: rotate(45deg);
 }
-.nutcracker .story-actions button:hover { border-color: #ffe0a2; }
-.nutcracker .story-actions button:focus-visible { outline-color: #8b4e12; }
-.nutcracker .story-actions .quiet:focus-visible { outline-color: #fff8df; }
+[data-scene] .story-actions button:hover { border-color: #ffe0a2; }
+[data-scene] .story-actions button:focus-visible { outline-color: #8b4e12; }
+[data-scene] .story-actions .quiet:focus-visible { outline-color: #fff8df; }
 @media (max-aspect-ratio: 6/5) {
-  #stop-dialog.nutcracker[open] { background-position: 82% center; }
-  .nutcracker #portrait {
-    z-index: auto;
-    width: min(59dvh, 112vw);
-    right: -12%;
-    top: 9%;
+  #stop-dialog[data-scene][open] {
+    background-position: var(--focus, 82%) center;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) auto;
+    gap: 0;
   }
-  .nutcracker section {
-    width: 100%;
+  /* Anchor portraits to the top of the card even when longer text wraps. */
+  [data-scene] #portrait {
+    position: relative;
+    inset: auto;
+    align-self: stretch;
+    justify-self: end;
+    width: min(65dvh, 110vw);
+    aspect-ratio: auto;
+    margin: 9dvh -10vw -24dvh 0;
+    background-position: center bottom;
+  }
+  [data-scene="queen"] #portrait {
+    width: min(55dvh, 89vw);
+    margin: 8dvh 1vw -12dvh 0;
+  }
+  [data-scene="skater"] #portrait {
+    width: min(48dvh, 84vw);
+    margin: 9dvh 1vw 0 0;
+  }
+  #stop-dialog[data-scene="cub"][open] { background-position: 71% center; }
+  [data-scene="cub"] #portrait {
+    width: min(58dvh, 92vw);
+    margin: 9dvh 2vw 0 0;
+  }
+  [data-scene] section {
+    width: auto;
+    justify-self: stretch;
     margin-inline: var(--edge);
     padding-inline: 4.5vw;
   }
 }
 @media (max-height: 520px) {
-  #stop-dialog.nutcracker[open] { font-size: 1rem; }
-  .nutcracker section { padding-block: .7rem; padding-left: 3vw; }
-  .nutcracker #dialogue { margin: .3em 0; }
-  .nutcracker .story-actions { gap: .3rem; }
-  .nutcracker .story-actions button { font-size: .94rem; padding-inline: .7em; }
-  .nutcracker #return-current { flex: initial; order: 0; }
-  .nutcracker .story-actions form { top: .6rem; left: .7rem; }
+  #stop-dialog[data-scene][open] { font-size: 1rem; }
+  [data-scene] section { padding-block: .7rem; padding-left: 3vw; }
+  [data-scene] #dialogue { margin: .3em 0; }
+  [data-scene] .story-actions { gap: .3rem; }
+  [data-scene] .story-actions button { font-size: .94rem; padding-inline: .7em; }
+  [data-scene] #return-current { flex: initial; order: 0; }
+  [data-scene] .story-actions form { top: .6rem; left: .7rem; }
 }

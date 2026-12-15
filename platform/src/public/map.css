@@ -27,7 +27,7 @@
   width: max(100%, 177.778dvh);
   aspect-ratio: 16 / 9;
 }
-#map .map-world { min-width: 1100px; }
+#map .map-world { min-width: 1100px; container-type: inline-size; }
 #map-img, #room-img {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   user-select: none; -webkit-user-drag: none;
@@ -74,6 +74,14 @@
   background: transparent; color: #fff8d9;
 }
 .map-marker:disabled { background: transparent; color: #eee5d3; opacity: 1; }
+/* Extend the flag button over its illustration, measured against the 16:9 world. */
+.map-marker[data-stop^="town"]:enabled::before {
+  content: ""; position: absolute; bottom: calc(100% - 48px);
+  left: 50%; transform: translateX(-50%);
+  width: 24cqw; height: 11cqw; border-radius: 50% 50% 15% 15%;
+}
+.map-marker[data-stop="town"]:enabled::before { left: calc(50% - 2cqw); height: 14cqw; }
+.map-marker[data-stop="town-3"]:enabled::before { width: 27cqw; }
 .map-flag {
   position: relative; display: block; width: 4px; height: 48px;
   background: linear-gradient(to right,#584321,#d5b567,#634b2a);

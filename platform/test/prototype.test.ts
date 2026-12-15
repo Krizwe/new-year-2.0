@@ -137,21 +137,29 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal((await send(admin,{...buy,team:'window'})).status(),400);
 
     await desk.getByRole('button',{name:'Следующая остановка'}).click();
-    await waitText(guest,'#current','Город 1');
-    await guest.getByRole('img',{name:'Автобус: Город 1'}).waitFor();
+    await waitText(guest,'#current','Снежная королева');
+    await guest.getByRole('img',{name:'Автобус: Снежная королева'}).waitFor();
     await guest.waitForFunction(() => document.getElementById('bus').style.transform !== '');
     await guest.waitForFunction(() => document.getElementById('bus').style.left === '30%');
     await guest.reload();
-    await waitText(guest,'#current','Город 1');
+    await waitText(guest,'#current','Снежная королева');
     assert.equal(await guest.locator('#bus').evaluate(el => el.style.transform),'');
     const city = name => guest.getByRole('button',{name,exact:true});
-    await city('Город 1').click();
+    async function checkScene(id: string, name: string) {
+      await waitText(guest,'#stop-name',name);
+      const scene = guest.locator('#stop-dialog[open]');
+      assert.equal(await scene.getAttribute('data-scene'),id);
+      assert.equal(await scene.locator('#portrait').getAttribute('data-guide'),id);
+      assert.equal(await scene.evaluate(el => el.clientHeight),844);
+    }
+    await city('Снежная королева').click();
+    await checkScene('queen','Снежная королева');
     await waitText(guest,'#dialogue',config.route[1].dialogue[0]);
     await city('Далее').click();
     await waitText(guest,'#dialogue',config.route[1].dialogue[1]);
     await city('К заданию').click();
     await waitText(guest,'.story-task',config.route[1].task.text);
-    await city('Закрыть').click();
+    await guest.locator('#stop-dialog .quiet').click();
     await desk.getByLabel('Количество').fill(String(item.price + 3));
     await desk.getByRole('button',{name:'Начислить',exact:true}).click();
     await guest.locator('#map-wallet summary').click();
@@ -234,32 +242,33 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
-    await waitText(guest,'#current','Город 2');
+    await waitText(guest,'#current','Умка');
     assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),'22%');
-    await city('Город 2').click();
+    await city('Умка').click();
+    await checkScene('cub','Умка');
     await city('Далее').click();
     assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
-    await waitText(guest,'#current','Город 3');
+    await waitText(guest,'#current','Ну, погоди!');
     await waitText(guest,'#dialogue',config.route[2].dialogue[1]);
     await city('К заданию').click();
     await waitText(guest,'.story-task','Прошедшее задание');
     assert.equal(await guest.locator('.story-task a').getAttribute('href'),config.route[2].task.url);
     await city('К текущей остановке').click();
-    await waitText(guest,'#stop-name','Город 3');
-    await city('Закрыть').click();
-    await city('Город 1').click();
+    await checkScene('skater','Волк');
+    await guest.locator('#stop-dialog .quiet').click();
+    await city('Снежная королева').click();
     await city('Далее').click();
     await city('К заданию').click();
     await waitText(guest,'.story-task','Прошедшее задание');
-    await city('Закрыть').click();
+    await guest.locator('#stop-dialog .quiet').click();
     for (const stop of config.route.slice(4)) {
       assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
       await waitText(desk,'#current','Сейчас: ' + stop.name);
       if (stop.id === 'town-4') {
-        await waitText(guest,'#current','Город Щелкунчика');
+        await waitText(guest,'#current','Щелкунчик');
         await guest.locator('#show-current').click();
         await city(stop.name).click();
-        await waitText(guest,'#stop-name','Щелкунчик');
+        await checkScene('nutcracker','Щелкунчик');
         assert.equal(await guest.locator('#portrait').evaluate(el =>
           new DOMMatrix(getComputedStyle(el).transform).a),-1);
         await city('Далее').click();
