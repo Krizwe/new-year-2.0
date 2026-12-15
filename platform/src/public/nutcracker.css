@@ -1,6 +1,5 @@
 #stop-dialog.nutcracker[open] {
-  --gold: #ffdb91;
-  --night: #122b42;
+  --edge: clamp(.7rem, 3.5vmin, 2.5rem);
   display: flex;
   align-items: end;
   position: fixed;
@@ -15,8 +14,8 @@
   border-radius: 0;
   overflow: hidden;
   background: #486887 url("nutcracker-town.webp") 65% center / cover no-repeat;
-  color: #fff9eb;
-  font: clamp(1.15rem, 1.8vw, 1.85rem)/1.38 Georgia, serif;
+  color: #422906;
+  font: clamp(1.15rem, 1.85vw, 1.85rem)/1.32 "Times New Roman", Georgia, serif;
 }
 .nutcracker #portrait {
   position: absolute;
@@ -34,55 +33,53 @@
   pointer-events: none;
 }
 .nutcracker section {
-  width: 100%;
-  max-height: calc(100dvh - 4.5rem);
+  position: relative;
+  width: 59%;
+  margin: 0 0 max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  max-height: calc(100dvh - 4.5rem - var(--edge));
   overflow: auto;
-  padding: clamp(.9rem, 2.5dvh, 2rem) 38% max(1.3rem, 3dvh, env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left));
-  background: linear-gradient(105deg, #102338f5, #142e47e8 52%, #203d52b8);
-  border-top: 2px solid #f2c678;
-  box-shadow: 0 -5px 24px #1524393d, inset 0 4px #11273b, inset 0 5px #ebc47880;
-  text-shadow: 0 1px 2px #122331;
+  padding: clamp(.9rem, 2.4dvh, 2rem) clamp(1.2rem, 2.3vw, 2.6rem);
+  background: #f9dfad url("cover-paper.webp") repeat;
+  border: clamp(3px, .32vw, 6px) solid #c79b56;
+  border-radius: clamp(1.15rem, 1.8vw, 2rem);
+  box-shadow: 0 0 0 1px #4d351e, inset 0 0 0 1px #76592f,
+              inset 0 0 0 3px #f5d899, 0 5px 12px #0b201d80;
 }
 #stop-dialog.nutcracker h2 {
   display: flex;
-  gap: .55em;
   align-items: center;
-  color: var(--gold);
+  color: #183329;
+  font-family: inherit;
   font-size: 1.4em;
 }
 .nutcracker h2::after {
   content: "";
+  margin-left: .55em;
   height: 1px;
   flex: 1;
-  background: linear-gradient(90deg, #ffdc90, #ffdc9040);
+  background: #b48b4e;
 }
 .nutcracker #dialogue {
-  min-height: 2.8em;
+  min-height: 2.65em;
   margin: .5em 0 .6em;
   text-wrap: pretty;
 }
 .nutcracker .story-task { padding: 0; background: none; }
-.nutcracker .story-task h3, .nutcracker .story-task a { color: var(--gold); }
+.nutcracker .story-task h3, .nutcracker .story-task a { color: #183329; }
 .nutcracker .story-actions { justify-content: end; }
 .nutcracker .story-actions form {
-  position: absolute;
+  position: fixed;
   top: max(1rem, env(safe-area-inset-top));
   left: max(1.3rem, env(safe-area-inset-left));
 }
 .nutcracker .story-actions button {
   padding: .45em 1.1em;
-  border: 1px solid #f4d492;
-  border-radius: .5rem;
-  background: #112a41e8;
-  color: #ffedc7;
-  box-shadow: inset 0 0 0 3px #d1a25124, 0 2px 5px #14212c55;
+  border: 2px solid #b8995e;
+  border-radius: .6rem;
+  background: #183329 url("cover-grain.webp") repeat;
+  color: #ffedc8;
+  box-shadow: inset 0 0 0 1px #f8dd9c44, 0 2px 5px #202d2b55;
   font: 600 clamp(1rem, 1.4vw, 1.35rem)/1.2 Georgia, serif;
-}
-.nutcracker #next-line {
-  background: linear-gradient(#fff0c2, #ecc07a);
-  color: #362516;
-  border-color: #ffedae;
-  box-shadow: inset 0 0 0 2px #88572573;
 }
 .nutcracker #next-line::after {
   content: "";
@@ -94,8 +91,9 @@
   border-width: 2px 2px 0 0;
   transform: rotate(45deg);
 }
-.nutcracker .story-actions button:hover { filter: brightness(1.15); }
-.nutcracker .story-actions button:focus-visible { outline-color: var(--gold); }
+.nutcracker .story-actions button:hover { border-color: #ffe0a2; }
+.nutcracker .story-actions button:focus-visible { outline-color: #8b4e12; }
+.nutcracker .story-actions .quiet:focus-visible { outline-color: #fff8df; }
 @media (max-aspect-ratio: 6/5) {
   #stop-dialog.nutcracker[open] { background-position: 82% center; }
   .nutcracker #portrait {
@@ -105,11 +103,10 @@
     top: 9%;
   }
   .nutcracker section {
-    position: relative;
-    padding-inline: 5vw;
-    background-color: #10233890;
+    width: 100%;
+    margin-inline: var(--edge);
+    padding-inline: 4.5vw;
   }
-  .nutcracker .story-actions form { position: fixed; }
 }
 @media (max-height: 520px) {
   #stop-dialog.nutcracker[open] { font-size: 1rem; }
