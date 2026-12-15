@@ -16,6 +16,53 @@ function sprite(sheet, index, x, y, size) {
   return part;
 }
 
+// Source rectangles in the 1254 × 1254 painting. The curved rows share empty corners.
+const trimRegions = [
+  [0,9,1254,274], [0,230,1254,246], [0,428,1254,239], [0,625,1254,282],
+  [8,950,222,254], [234,943,191,300], [427,952,233,250], [625,945,269,260], [888,954,366,237]
+];
+function paintedTrim(layer, index, x, y, width, height, rotation=0) {
+  const [sx,sy,w,h] = trimRegions[index];
+  const part = element('span', undefined, 'trim trim-' + index);
+  Object.assign(part.style, {
+    left:x+'%', top:y+'%', width:width+'%', height:height+'%',
+    backgroundSize:(125400/w)+'% '+(125400/h)+'%',
+    backgroundPosition:(sx ? 100*sx/(1254-w) : 0)+'% '+100*sy/(1254-h)+'%',
+    transform:'rotate('+rotation+'deg)'
+  });
+  layer.append(part);
+}
+function winterArt(layer,sheet,i,icon) {
+  if (sheet === 'festoon') {
+    layer.classList.add('garland');
+    const positions = [[10,5,76,12],[9,83,74,10],[10,89,73,10],[8.5,76.5,76,10]];
+    if (icon) paintedTrim(layer,i,1,33,98,34);
+    else paintedTrim(layer,i,...positions[i]);
+  } else if (sheet === 'glass') {
+    layer.classList.add('glass');
+    if (icon) paintedTrim(layer,i+4,...[[15,10,70,80],[23,8,54,84],[12,10,76,80],[8,10,84,80]][i]);
+    else if (i===0) {
+      for (const place of [[35,29,7,11,-12],[44,47,5,8,15],[28,52,5.5,8.5,7],
+                           [59,39,7,11,9],[66,25,5,8,-8],[73,52,6,9,-14]]) {
+        paintedTrim(layer,4,...place);
+      }
+    } else if (i===1) paintedTrim(layer,5,33,51,11,24);
+    else if (i===2) {
+      paintedTrim(layer,6,38,12,14,23,180);
+      paintedTrim(layer,6,57,12,14,23,90);
+      paintedTrim(layer,6,19,55,15,24);
+      paintedTrim(layer,6,69,55,15,24,-90);
+    } else paintedTrim(layer,7,56,54,19,24);
+  } else if (i===1) {
+    layer.classList.add('aurora');
+    layer.append(element('span',undefined,'rays'));
+  } else {
+    const sleigh = element('span',undefined,'ride');
+    paintedTrim(sleigh,8,0,0,100,100);
+    layer.append(sleigh);
+  }
+}
+
 function itemArt(item, mode) {
   const icon = mode === 'icon';
   const layer = element('span',undefined,icon ? 'product-art' : mode);
@@ -24,7 +71,10 @@ function itemArt(item, mode) {
   const [sheet, number] = item.decoration.split(':');
   const i = Number(number);
   const put = (x,y,size) => layer.append(sprite(sheet,i,x,y,size));
-  if (sheet === 'curtains') {
+  if (!icon && (sheet === 'glass' || sheet === 'sky')) layer.classList.add('panes');
+  if (sheet === 'festoon' || sheet === 'glass' || (sheet === 'sky' && (i===1 || i===3))) {
+    winterArt(layer,sheet,i,icon);
+  } else if (sheet === 'curtains') {
     layer.classList.add('drapes');
     layer.style.setProperty('--panel',i*100/3 + '%');
   } else if (sheet === 'cloth' || sheet === 'lace') {
@@ -47,15 +97,18 @@ function itemArt(item, mode) {
     } else if (sheet === 'feast' && i>=8 && i<12) {
       layer.classList.add('settings');
       layer.style.zIndex = 64;
-      for (const x of [14,39,51,63,87]) put(x,x===14 || x===87 ? 60 : 64,10);
+      for (const x of [12,38,51,64,89]) put(x,x===12 || x===89 ? 60 : 64,11);
     } else {
       const widths = {
-        feast:[13,13,18,14,19,17,17,13,0,0,0,0,12,11,11,11],
-        ornaments:[0,0,0,0,0,0,0,0,8,8,8,8,12,12,11,11],
+        feast:[13,13,18,15,18,17,17,14,0,0,0,0,12,11,11,12],
+        ornaments:[0,0,0,0,0,0,0,0,8,8,8,8,13,13,14,13],
         keepsakes:[60,60,60,60,12,15,13,13,13,18,15,21,13,15,14,15]
       };
       if (sheet === 'keepsakes' && i<4) layer.classList.add('replacement-tv');
       if (sheet === 'feast') layer.style.zIndex = Math.round(item.y);
+      const grounded = sheet === 'feast' || (sheet === 'ornaments' && i>=12) ||
+        (sheet === 'keepsakes' && (i>=12 || (i>=4 && i<8)));
+      if (grounded) layer.classList.add('standing');
       put(item.x,item.y,widths[sheet][i]);
     }
   } else {
@@ -78,7 +131,7 @@ function itemArt(item, mode) {
 }
 
 const rangeArt = (n,draw) => Array.from({length:n},(_,i)=>draw(i)).join('');
-const bulbColors = ['#ff4740','#ffe978','#63e5ff','#99ff90','#ff9cf8'];
+const bulbColors = ['#f78048','#ffda73','#93d9ed','#99e6bd','#ffa885'];
 function light(x,y,r,color,n,shape=0,scale=1) {
   const form = [
     `<circle r="${r}" fill="${color}"/>`,
@@ -87,7 +140,7 @@ function light(x,y,r,color,n,shape=0,scale=1) {
     '<rect x="-2" y="0" width="4" height="12" fill="#ffeec8"/><path d="M0 -9Q7 0 0 1Q-5 0 0 -9" fill="#ffcd5a"/>'
   ][shape];
   return `<g transform="translate(${x} ${y}) scale(${scale})"><g class="twinkle" style="animation-delay:-${(n*7%13)/5}s">
-    <circle r="${r*2.6}" fill="${color}" opacity=".24"/>${form}<circle r="1.4" fill="#fffce4"/></g></g>`;
+    <circle class="halo" r="${r*2.8}" fill="${color}" opacity=".46"/>${form}<circle r="1.4" fill="#fffce4"/></g></g>`;
 }
 function swag(x,y,w,depth,n,style,icon=false) {
   const path = `M${x} ${y} q${w/2} ${2*depth} ${w} 0`;
@@ -106,48 +159,18 @@ const designs = {
     let lights='';
     if(i===1||i===0) {
       lights=rangeArt(12,k=>{
-        const n=i?8:2+(k*7%4),x=90+20*k;
-        return `<path d="M${x} 27v${n*22}" stroke="#dbc592" fill="none"/>`+
-          rangeArt(n,j=>light(x,44+22*j,2.6,i?'#ffe49a':'#c4faff',k+j));
+        const n=i?8:2+(k*7%4),x=107+18*k;
+        return `<path d="M${x} 27v${n*22}" stroke="#c5b488" stroke-width=".7" opacity=".68" fill="none"/>`+
+          rangeArt(n,j=>light(x,44+22*j,1.9,i?'#ffe49a':'#c4faff',k+j));
       });
-      if(i) lights+=rangeArt(8,k=>`<path d="M90 ${44+22*k}h220" stroke="#ffeebb" opacity=".45"/>`);
-    } else lights=swag(77,28,245,50,13,i===3?1:0);
+      if(i) lights+=rangeArt(8,k=>`<path d="M107 ${44+22*k}h198" stroke="#e9d8b0" stroke-width=".65" opacity=".5"/>`);
+    } else lights=swag(107,25,196,50,13,i===3?1:0);
     return ['400 280',`<g transform="${icon?'translate(-90 8) scale(1.45 1.15)':''}">${lights}</g>`,2];
   },
-  glass:(i,icon)=>{
-    const flake=rangeArt(6,k=>`<path transform="rotate(${60*k})" d="M0 0V-18M-5 -12L0 -7 5 -12" fill="none" stroke="#fffdf2" stroke-width="2"/>`);
-    const art=[
-      `<g fill="#fff">${flake}<g transform="translate(34 -26)scale(.64)">${flake}</g><g transform="translate(-32 19)scale(.55)">${flake}</g></g>`,
-      '<circle cy="6" r="20" fill="white"/><circle cy="-20" r="13" fill="white"/><path d="M-10 -30l3 -14h14l3 14" fill="#7e94a3"/><path d="M-13 -8h26" stroke="#b83f25" stroke-width="6"/><circle cy="-23" r="2"/><path d="M0 -20l15 4h-15" fill="orange"/>',
-      rangeArt(4,k=>`<g transform="rotate(${90*k}) translate(-33 -32)">${flake}</g>`),
-      rangeArt(3,k=>`<path transform="translate(${(k-1)*21} 0) scale(${k===1?1:.7})" d="M0 -38L-13 -9H-7L-19 10H-11L-22 25H22L11 10H19L7 -9H13Z" fill="#fffaf0"/>`)
-    ][i];
-    const place=icon?'200 147': ['144 100','138 175','258 119','266 174'][i];
-    return ['400 280',`<g transform="translate(${place}) scale(${icon?2.6:1})">${art}</g>`,1];
-  },
-  sky:(i,icon)=>{
-    const winter=[
-      rangeArt(75,k=>`<circle class="fall" style="animation-delay:-${k%25/5}s" cx="${k*71%242}" cy="${k*31%194}" r="${1.1+k%3}" fill="#fff"/>`),
-      rangeArt(17,k=>`<path class="twinkle" style="animation-delay:-${k/7}s" d="M0 ${32+3*k} C110 -20 144 150 250 20" fill="none" stroke="${k<9?'#5effcb':'#c69fff'}" opacity=".22" stroke-width="5"/>`),
-      rangeArt(3,k=>`<g transform="translate(${[60,179,98][k]} ${[58,82,138][k]})"><g class="burst" style="animation-delay:-${k*.75}s">${rangeArt(18,j=>`<path transform="rotate(${j*20})" d="M0 9V46" stroke="${['#ffd654','#ff7784','#adf8ff'][k]}" stroke-width="3" stroke-dasharray="8 3"/>`)}</g></g>`),
-      '<g class="ride"><path d="M71 93q14 19 46 9l18 -20 -9 31H79Z" fill="#ca3424" stroke="#f9cc62" stroke-width="3"/><path d="M74 121h57q13 -2 10 -10M91 111v10m26 -10v10" fill="none" stroke="#ffe58b" stroke-width="3"/><circle cx="96" cy="76" r="12" fill="#fff5d6"/><path d="M80 71l14 -16 15 16M80 100q10 -34 31 -1" fill="#c53020"/><path d="M132 95l32 -12 9 -24 16 8 -10 6 -5 20 -9 15 1 -15 -20 2 -9 14" fill="#82411e" stroke="#ffdb89" stroke-width="2"/></g>'
-    ][i];
+  sky:i=>{
+    const winter = i===0 ?
+      rangeArt(75,k=>`<circle class="fall" style="animation-delay:-${k%25/5}s" cx="${k*71%242}" cy="${k*31%194}" r="${.65+(k%3)*.48}" fill="#fff9e6" opacity=".8"/>`) :
+      rangeArt(3,k=>`<g transform="translate(${[60,179,98][k]} ${[58,82,138][k]})"><g class="burst" style="animation-delay:-${k*.75}s">${rangeArt(18,j=>`<path transform="rotate(${j*20})" d="M0 9V46" stroke="${['#ffd654','#ff7784','#adf8ff'][k]}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="5 4 1 3"/>`)}</g></g>`);
     return ['400 280',`<svg x="78" y="32" width="248" height="188" viewBox="0 0 248 188" overflow="hidden">${winter}</svg>`,0];
-  },
-  festoon:(i,icon)=>{
-    const count=[15,32,44,18][i];
-    const y=icon?110:[29,331,373,314][i];
-    return ['400 400',rangeArt(count,k=>{
-      const x=45+310*k/(count-1);
-      const wave=Math.sin(k/(count-1)*Math.PI);
-      const color=['#b73422','#e8a33a','#177567','#b92a36','#337ca4'][k%5];
-      const shape=[
-        `<path d="M-11 0H11L0 27Z" fill="${color}" stroke="#985527"/>`,
-        `<ellipse rx="8" ry="5" fill="none" stroke="${color}" stroke-width="4"/>`,
-        rangeArt(7,j=>`<path d="M-6 0L6 ${j*3-9}" stroke="${j%2?'#fff':'#a7b6c6'}" stroke-width="3"/>`),
-        `<path d="M-14 -7L12 7M-14 7L12 -7M-14 0H10" stroke="#275235" stroke-width="6"/>${k%4?'':'<path d="M-11 -7L11 7V-7L-11 7Z" fill="#c63c25" stroke="#eca757"/>'}`
-      ][i];
-      return `<g transform="translate(${x} ${y+wave*(icon?85:[25,22,10,2][i])}) scale(${icon?1.7:1})">${shape}</g>`;
-    }),3];
   }
 };
