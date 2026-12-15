@@ -58,7 +58,7 @@ export function createApp(config: GameConfig) {
     asset('/public/' + name,new URL('./public/' + name,import.meta.url),name.endsWith('.css')?'text/css':'text/javascript');
   }
   for (const name of ['cover-map','cover-room','cover-pine','cover-snow','cover-grain','cover-paper','map-bus',
-    'table-detail','tree-detail','window-detail','tv-detail','feast','ornaments','keepsakes','linen','curtains','winter-trim',
+    'table-detail','tree-detail','window-detail','tv-detail','feast','ornaments','keepsakes','linen','curtains','tulle','winter-trim',
     'mandarins','fir','squirrel','hare','bear','owl','nutcracker','nutcracker-town']) {
     asset('/public/' + name + '.webp',new URL('./public/' + name + '.webp',import.meta.url),'image/webp');
   }

@@ -161,17 +161,17 @@
 .trim-8 { clip-path:polygon(0 0,100% 0,100% 100%,6% 100%,0 70%); }
 .garland { z-index:4; filter:sepia(.12) drop-shadow(1px 3px 2px #38100a77); }
 .room-layer .garland { filter:sepia(.12) drop-shadow(.5px 1px 1px #38100a88); }
-/* Keep sky and paper decorations behind the lace and clear of the wooden sash. */
+/* The curtain layer covers the glass. Only the wooden frame needs masking. */
 .panes {
   z-index:0; overflow:hidden;
-  clip-path:polygon(33.5% 12.5%,52% 12.5%,52% 79%,57% 79%,57% 12.5%,75% 12.5%,
-    78% 32%,84% 57%,84% 79%,19.5% 79%,19.5% 57%,25% 42%,30% 26%);
+  clip-path:polygon(19.5% 12.5%,52% 12.5%,52% 79%,57% 79%,57% 12.5%,83.7% 12.5%,
+    83.7% 79%,19.5% 79%);
 }
 .room-layer .trim-6:nth-child(-n+2) { margin-left:-1.5%; }
 .room-layer .trim-6:nth-child(4) { margin-left:-4%; }
 .room-layer .panes {
-  clip-path:polygon(29% 13%,50.6% 13%,50.6% 80%,55.3% 80%,55.3% 13%,71.5% 13%,
-    75% 39%,80% 60%,80% 80%,18% 80%,18% 57%,24% 40%);
+  clip-path:polygon(17.5% 13%,50.6% 13%,50.6% 80%,55.3% 80%,55.3% 13%,80% 13%,
+    80% 80%,17.5% 80%);
 }
 .glass { z-index:1; }
 .panes.glass .trim { opacity:.89; filter:drop-shadow(1px 1px 1px #0f2e4d55); }
@@ -206,15 +206,36 @@
     linear-gradient(#ffe19442 6%,transparent 29%,#6a300813 55%,transparent 70%);
 }
 .product-art.linen-tv .linen { inset:36% 0; }
-.detail-item.drapes,.decoration.drapes { z-index:3; }
+.drapes:not(.product-art) { position:absolute; inset:0; z-index:3; pointer-events:none; }
+#detail-decor { overflow:hidden; }
 .detail-item[data-item^="stand"],.decoration[data-item^="stand"] { z-index:3; }
 .detail-item[data-item^="sill"],.decoration[data-item^="sill"] { z-index:2; }
 .drapes::before,.drapes::after {
-  content:""; position:absolute; inset:0 auto 2% 1%; width:31%;
+  content:""; position:absolute; inset:-.8% auto 1% 3%; width:29%;
   background:url("curtains.webp") var(--panel) center / 400% 100% no-repeat;
   filter:drop-shadow(1px 3px 2px #36160355);
 }
-.drapes::after { right:1%; left:auto; transform:scaleX(-1); }
+.drapes::after { right:3%; left:auto; transform:scaleX(-1); }
+.tulle::before,.tulle::after {
+  width:34%; opacity:.88; background:url("tulle.webp") center / 100% 100% no-repeat;
+}
+.tulle::before { left:0; }
+.tulle::after { right:0; }
+/* The pendant light hangs in front of the right curtain. */
+.room-layer .drapes {
+  clip-path:polygon(0 0,74.5% 0,75% 5%,77% 8%,81% 11%,85% 13%,88% 13%,89% 16%,91% 16%,
+    92% 13%,96% 12%,100% 10%,100% 100%,0 100%);
+}
+.room-layer .drapes::before,.room-layer .drapes::after { top:.5%; bottom:0; }
+/* Each close-up sees a different cropped part of the same pair. */
+[data-zone="table"] #detail-decor .drapes { inset:-54% -2% 71% 6%; }
+[data-zone="tree"] #detail-decor .drapes { inset:-67% -78% 44% 69%; }
+[data-zone="tree"] #detail-decor .drapes::after,
+[data-zone="tv"] #detail-decor .drapes::before { display:none; }
+[data-zone="tv"] #detail-decor .drapes {
+  inset:0 90% 15% -95%;
+  clip-path:polygon(89% 18%,100% 13%,100% 100%,70% 100%,70% 18%);
+}
 .product-art.drapes::before { left:10%; }
 .product-art.drapes::after { right:10%; }
 .detail-item[data-item="gifts-1"] .sprite { margin-left:6%; }
@@ -235,7 +256,7 @@
 .room-object[data-zone="tree"] { left:16.8%; top:46%; width:17%; height:69%; border-radius:50%; }
 .room-object[data-zone="window"] { left:50%; top:32%; width:32%; height:37%; }
 .room-object[data-zone="tv"] { left:83.7%; top:46%; width:18%; height:20%; }
-.room-object[data-zone="table"] .map-label { top:132%; }
+.room-object[data-zone="table"] .map-label { top:108%; transform:translate(-50%,-50%); }
 .room-object[data-zone="window"] .map-label { top:0; transform:translate(-50%,-90%); }
 #television { left:83.5%; top:65%; width:18%; height:8%; }
 #television .map-label { top:50%; transform:translate(-50%,-50%); }

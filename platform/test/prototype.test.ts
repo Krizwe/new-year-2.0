@@ -165,6 +165,16 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal(await guest.locator('#categories button').count(),5);
     await guest.keyboard.press('Escape');
     await city('Окно').click();
+    const curtains = guest.locator('#detail-decor .drapes');
+    assert.equal(await curtains.count(),1);
+    assert.equal(await curtains.getAttribute('data-item'),null);
+    for (const id of ['curtains-4','curtains-2']) {
+      await guest.locator('#catalog button[data-item="' + id + '"]').click();
+      assert.equal(await curtains.count(),1);
+      assert.equal(await curtains.getAttribute('data-item'),id);
+    }
+    await city('Сбросить примерку').click();
+    assert.equal(await curtains.getAttribute('data-item'),null);
     await city('Гирлянды').click();
     await guest.getByRole('button',{name:/Гирлянда-сеточка/}).click();
     await guest.locator('.detail-item[data-item="mesh-2"] svg').first().waitFor();

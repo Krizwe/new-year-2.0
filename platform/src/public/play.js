@@ -272,10 +272,22 @@ function renderCatalog(state) {
       chosen ? 'Убрать из просмотра' : 'Примерить';
   }
   const displayed = items.filter(i => bought.has(i.id) || preview.get(i.slot) === i.id);
-  byId('detail-decor').replaceChildren(...displayed.map(item=>itemArt(item,'detail-item')));
+  const detail = byId('detail-decor');
+  detail.replaceChildren(...displayed.map(item=>itemArt(item,'detail-item')));
+  if (!detail.querySelector('.drapes')) {
+    // Other close-ups show the edge of the installed curtains, never a pending preview.
+    const installed = state.items.find(item => bought.has(item.id) && item.decoration.startsWith('curtains:'));
+    detail.append(installed ? itemArt(installed,'backdrop-curtain') : defaultCurtains());
+  }
   byId('reset-preview').hidden = !preview.size;
 }
 byId('reset-preview').onclick = () => { preview.clear(); renderCatalog(routeState); };
+
+function defaultCurtains() {
+  const curtains = element('span',undefined,'drapes tulle');
+  curtains.setAttribute('aria-hidden','true');
+  return curtains;
+}
 
 function renderRoom(state) {
   byId('room-tree').hidden = !state.treeReceived;
@@ -288,6 +300,7 @@ function renderRoom(state) {
     for (const item of state.items.filter(i => i.zone === zone.id && state.purchased.includes(i.id))) {
       layer.append(itemArt(item,'decoration'));
     }
+    if (zone.id === 'window' && !layer.querySelector('.drapes')) layer.append(defaultCurtains());
     layers.push(layer);
     let button = byId('room-zones').querySelector('[data-zone="' + zone.id + '"]');
     if (!button) {
