@@ -33,6 +33,21 @@ test('Конфигурация указывает поле ошибки до з�
   }
 });
 
+test('В каждой зоне пять категорий с двумя шкалами цен', () => {
+  const {zones,items} = loadConfig();
+  assert.equal(zones.length,4);
+  for (const zone of zones) {
+    const groups = Object.groupBy(items.filter(i => i.zone === zone.id),i => i.category);
+    assert.equal(Object.keys(groups).length,5);
+    for (const group of Object.values(groups)) {
+      const slots = new Set(group.map(i => i.slot));
+      assert.ok(slots.size === 1 || slots.size === 4);
+      assert.deepEqual(group.map(i => i.price),slots.size === 1 ? [10,15,20,25] : [5,10,15,20]);
+    }
+  }
+  assert.equal(new Set(items.map(i => i.zone + '/' + i.slot)).size,53);
+});
+
 test('Сквозной сценарий с PostgreSQL и независимыми браузерами', {timeout:120000}, async () => {
   const maintenance = new pg.Client();
   const database = 'ny_test_' + randomUUID().replaceAll('-','');
@@ -68,6 +83,8 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.getByRole('heading',{name:'Новогоднее путешествие'}).waitFor();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     await guest.getByRole('heading',{name:'Квартира Дяди Фёдора'}).waitFor();
+    assert.equal(await guest.locator('#room-tree').isVisible(),false);
+    assert.equal(await guest.locator('.room-object[data-zone=tree]').count(),0);
     assert.equal(await guest.getByRole('link',{name:/карт/i}).count(),0);
     assert.equal(await guest.getByRole('button',{name:/Смотреть поздравление/}).count(),0);
     await guest.goBack();
@@ -143,6 +160,15 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     const table = guest.getByRole('button',{name:zone.name,exact:true});
     await guest.locator('#room-tree').waitFor();
+    await city('К телевизору').click();
+    await city('Телевизор').click();
+    assert.equal(await guest.locator('#categories button').count(),5);
+    await guest.keyboard.press('Escape');
+    await city('Окно').click();
+    await city('Гирлянды').click();
+    await guest.getByRole('button',{name:/Гирлянда-сеточка/}).click();
+    await guest.locator('.detail-item[data-item="mesh-2"] svg').first().waitFor();
+    await guest.keyboard.press('Escape');
     await city('К ёлке').click();
     const tree = await guest.locator('#room-tree').boundingBox();
     assert.ok(tree.x >= 0 && tree.x + tree.width <= 390);
@@ -153,10 +179,22 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal(await product.getAttribute('aria-pressed'),'true');
     await guest.locator('#detail-decor .detail-item').waitFor();
     const shelf = await guest.locator('.product-shelf').boundingBox();
-    assert.ok(shelf.x > 195 && shelf.height > 800);
+    assert.ok(shelf.y > 300 && shelf.y + shelf.height <= 844);
     assert.deepEqual((await state()).purchased,[]);
     await product.click();
     assert.equal(await guest.locator('#detail-decor .detail-item').count(),0);
+    await city('Скатерти').click();
+    await product.click();
+    await guest.locator('.product-card').nth(1).click();
+    assert.equal(await guest.locator('.detail-item').count(),1);
+    await city('Еда').click();
+    await product.click();
+    await guest.locator('.product-card').nth(1).click();
+    assert.equal(await guest.locator('.detail-item').count(),3);
+    await city('Сбросить примерку').click();
+    assert.equal(await guest.locator('.detail-item').count(),0);
+    await city('Сладости и фрукты').click();
+    assert.deepEqual((await state()).purchased,[]);
     const sent = desk.waitForRequest(req => req.url().endsWith('/api/admin/command') && req.postDataJSON().type === 'buy');
     await desk.getByRole('button',{name:'Провести покупку'}).click();
     const submitted = (await sent).postDataJSON();
@@ -266,8 +304,20 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await initialize(config);
     assert.deepEqual(await state(),{...finalState,version:finalState.version+1});
     await pool.query("UPDATE game SET stop_id='start',tree_received=false,video_open=false,call_open=false");
+    await pool.query('UPDATE accounts SET balance=500');
+    const buyTree = {type:'buy',team:'tree',item:'balls-1'};
+    assert.equal((await send(other,buyTree)).status(),409);
     assert.equal((await send(other,{type:'advance',version:(await state()).version})).status(),200);
     assert.equal((await state()).treeReceived,true);
+    assert.equal((await send(other,buyTree)).status(),200);
+    const choices = ['cloth-1','cloth-2'].map(item => send(other,{type:'buy',team:'table',item}));
+    assert.deepEqual((await Promise.all(choices)).map(r=>r.status()).sort(),[200,409]);
+    for (const item of ['food-1','food-2','drink-1','drink-2'])
+      assert.equal((await send(other,{type:'buy',team:'table',item})).status(),200);
+    const decorated = await state();
+    assert.equal(decorated.purchased.length,7);
+    assert.equal(decorated.teams.find(t=>t.id==='table').balance,
+      500-30-(decorated.purchased.includes('cloth-1') ? 10 : 15));
   } finally {
     try {
       await browser?.close();

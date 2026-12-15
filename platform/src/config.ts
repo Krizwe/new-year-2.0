@@ -11,7 +11,7 @@ interface Stop {
 }
 interface Team { id: string; name: string }
 interface Zone extends Team { team: string }
-interface Item extends Team { zone: string; slot: string; price: number; decoration: string; x: number; y: number }
+interface Item extends Team { zone: string; category: string; slot: string; price: number; decoration: string; x: number; y: number }
 export interface GameConfig {
   title: string; images: {map: string; apartment: string}; route: Stop[]; teams: Team[];
   zones: Zone[]; items: Item[]; finale: {video: string; call: string};
@@ -81,6 +81,7 @@ export function loadConfig(path = process.env.GAME_CONFIG || defaultPath): GameC
   for (const item of config.items) {
     const field = 'items.' + item.id;
     check(zones.has(item.zone), field + '.zone');
+    string(item.category, field + '.category');
     string(item.slot, field + '.slot');
     string(item.decoration, field + '.decoration');
     check(Number.isSafeInteger(item.price) && item.price > 0 && item.price <= 2147483647, field + '.price');

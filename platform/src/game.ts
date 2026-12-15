@@ -67,6 +67,7 @@ export async function applyCommand(config: GameConfig, actor: string, key: unkno
         const item = config.items.find(i => i.id === cmd.item);
         const zone = config.zones.find(z => z.id === item?.zone);
         if (!item || !zone || zone.team !== cmd.team) throw new HttpError(400, 'Предмет не относится к зоне команды.');
+        if (item.zone === 'tree' && !game.tree_received) reject('Сначала заберите ёлку на старте.');
         const occupied = await client.query('SELECT 1 FROM purchases WHERE zone=$1 AND slot=$2', [zone.id, item.slot]);
         if (occupied.rowCount) reject('Место уже занято.');
         const debit = await client.query('UPDATE accounts SET balance=balance-$1 WHERE team=$2 AND balance >= $1',
