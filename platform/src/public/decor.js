@@ -77,13 +77,18 @@ function itemArt(item, mode) {
   } else if (sheet === 'curtains') {
     layer.classList.add('drapes');
     layer.style.setProperty('--panel',i*100/3 + '%');
-  } else if (sheet === 'cloth' || sheet === 'lace') {
+  } else if (sheet === 'lace') {
+    // Each draped cover occupies a separate strip of the 920px sheet.
+    const [top,bottom] = [[61,228],[272,441],[483,665],[708,878]][i];
+    const part = element('span',undefined,'tv-cover');
+    part.style.backgroundSize = '100% ' + 92000/(bottom-top) + '%';
+    part.style.backgroundPosition = '0 ' + 100*top/(920-bottom+top) + '%';
+    layer.classList.add('linen-tv');
+    layer.append(part);
+  } else if (sheet === 'cloth') {
     // Separate the tabletop and the hanging skirt to fit the two perspectives.
-    const cloth = sheet === 'cloth';
-    layer.classList.add(cloth ? 'linen-table' : 'linen-tv');
-    const row = i < 2 ? 0 : 1;
-    const pieces = cloth ? (row ? [[299,402],[402,598]] : [[21,131],[131,294]]) :
-      (row ? [[818,1014]] : [[615,800]]);
+    layer.classList.add('linen-table');
+    const pieces = i < 2 ? [[21,131],[131,294]] : [[299,402],[402,598]];
     for (const [top,bottom] of pieces) {
       const part = element('span',undefined,'linen');
       part.style.backgroundSize = '200% ' + 102400/(bottom-top) + '%';
@@ -94,6 +99,13 @@ function itemArt(item, mode) {
     if (icon) put(50,50,95);
     else if (sheet === 'ornaments' && i<8) {
       for (const [x,y] of ornamentPlaces[i]) put(50+(x-50)*.52,y,i<4 ? 4.1 : 4.8);
+    } else if (sheet === 'ornaments' && i<12) {
+      // Align the socket of each topper to the fir tip, independent of stage aspect ratio.
+      const wide = mode === 'decoration';
+      const part = sprite(sheet,i,wide ? 51.3 : 51.5,wide ? 14.2 : 14.4,wide ? 6.88 : 8);
+      const socketX = [111,108,107,106][i-8] / 216;
+      part.style.transform = 'translate(' + (-100*socketX) + '%, -90%)';
+      layer.append(part);
     } else if (sheet === 'feast' && i>=8 && i<12) {
       layer.classList.add('settings');
       layer.style.zIndex = 64;
@@ -101,7 +113,7 @@ function itemArt(item, mode) {
     } else {
       const widths = {
         feast:[13,13,18,15,18,17,17,14,0,0,0,0,12,11,11,12],
-        ornaments:[0,0,0,0,0,0,0,0,8,8,8,8,13,13,14,13],
+        ornaments:[0,0,0,0,0,0,0,0,0,0,0,0,13,13,14,13],
         keepsakes:[60,60,60,60,12,15,13,13,13,18,15,21,13,15,14,15]
       };
       if (sheet === 'keepsakes' && i<4) layer.classList.add('replacement-tv');

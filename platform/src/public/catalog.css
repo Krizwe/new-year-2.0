@@ -126,7 +126,7 @@
   background-size:400% 400%; background-repeat:no-repeat; background-position:inherit;
 }
 .sprite.feast::after { background-image:url("feast.webp"); }
-.sprite.keepsakes::after { background-image:url("keepsakes.webp"); }
+.sprite.keepsakes::after, :has(> [data-item="screen-2"]) > .linen-tv:not(.product-art)::after { background-image:url("keepsakes.webp"); }
 .sprite.ornaments::after { background-image:url("ornaments.webp"); }
 /* Cast shadows fall away from the lamp. The small, darker ellipse touches the base. */
 .standing .sprite { isolation:isolate; }
@@ -195,17 +195,33 @@
 .linen-table .linen:last-child { inset:67.6% -8.6% 6% -7.3%; }
 .product-art.linen-table .linen:first-child { inset:30% 0 56%; }
 .product-art.linen-table .linen:last-child { inset:44% 0 32%; }
+/* The cabinet is empty in both backgrounds. Only one TV is ever drawn. */
+:is(.room-layer[data-zone="tv"],[data-zone="tv"] #detail-decor):not(:has(.replacement-tv))::before {
+  content:""; position:absolute; inset:43.8% 20.8% 19.6% 19.6%;
+  background:url("tv-classic.webp") center / 100% 100% no-repeat;
+  filter:drop-shadow(3px 3px 2px #38150977) drop-shadow(8px 4px 6px #4b200d44);
+}
+.replacement-tv .sprite {
+  height:45%; aspect-ratio:auto;
+  filter:drop-shadow(3px 3px 2px #38150977) drop-shadow(8px 4px 6px #4b200d44);
+}
 .linen-tv { z-index:2; }
-.linen-tv .linen {
-  inset:45.1% 23.7% 47.3% 22.4%;
-  filter:sepia(.16) brightness(.93) drop-shadow(0 2px 1.5px #30150b78);
+.tv-cover {
+  position:absolute; inset:45.5% 21.6% 47.6% 20.4%;
+  background:url("tv-covers.webp") no-repeat;
+  filter:sepia(.12) brightness(.93) drop-shadow(0 2px 1.5px #30150b78);
 }
-.linen-tv:not(.product-art) .linen::after {
-  content:""; position:absolute; inset:4% 2% 18%; border-radius:9%;
-  background:linear-gradient(90deg,#4a1c002b,transparent 5% 95%,#4a1c003d),
-    linear-gradient(#ffe19442 6%,transparent 29%,#6a300813 55%,transparent 70%);
+.replacement-tv ~ .linen-tv .tv-cover { inset:45.5% 22.4% 47.6% 20.4%; }
+[data-item="screen-1"] ~ .linen-tv .tv-cover { inset:45.5% 22.8% 47.3% 20.8%; }
+[data-item="screen-3"] ~ .linen-tv .tv-cover { inset:45.6% 22.2% 47.5% 20.3%; }
+[data-item="screen-4"] ~ .linen-tv .tv-cover { inset:45.6% 22.6% 47.5% 20.6%; }
+/* The gold fan on the front of the Record sits in front of the fabric. */
+:has(> [data-item="screen-2"]) > .linen-tv:not(.product-art)::after {
+  content:""; position:absolute; inset:37.5% 21% 17.5% 19%;
+  background-position:33.333% 0; background-size:400% 400%; background-repeat:no-repeat;
+  clip-path:polygon(38% 19.8%,43% 15.6%,50% 13.6%,56% 15.6%,61% 19.8%,55% 25.7%,44% 25.7%);
 }
-.product-art.linen-tv .linen { inset:36% 0; }
+.product-art.linen-tv .tv-cover { inset:38% 0; }
 .drapes:not(.product-art) { position:absolute; inset:0; z-index:3; pointer-events:none; }
 #detail-decor { overflow:hidden; }
 .detail-item[data-item^="stand"],.decoration[data-item^="stand"] { z-index:3; }
@@ -250,8 +266,6 @@
 .room-layer [data-item="gifts-3"] .sprite { margin-left:2%; }
 .room-layer [data-item="gifts-4"] .sprite { margin-left:-2%; }
 .product-art .twinkle,.product-art .burst,.product-art .ride,.product-art .fall { animation:none; }
-.replacement-tv .sprite { height:45%; aspect-ratio:auto; }
-.replacement-tv::before { content:""; position:absolute; inset:47% 25% 23% 24%; background:#442611; }
 .room-layer[data-zone="tree"] .sprite { width:auto; transform:translate(-50%,-50%) scale(.86); }
 .room-object[data-zone="tree"] { left:16.8%; top:46%; width:17%; height:69%; border-radius:48% 48% 6% 6%; }
 .room-object[data-zone="tree"]:focus-visible { outline:none; }
