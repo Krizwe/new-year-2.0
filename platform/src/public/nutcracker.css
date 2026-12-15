@@ -10,8 +10,6 @@
 }
 [data-scene="cub"] {
   --town: url("arctic.webp");
-  --guide: url("cub.webp");
-  --focus: 30%;
 }
 [data-scene="skater"] {
   --town: url("rink.webp");
@@ -58,17 +56,8 @@
   bottom: 0;
   right: 1%;
 }
-[data-scene="cub"] #portrait {
-  width: min(69dvh, 36vw);
-  aspect-ratio: 1;
-  top: auto;
-  bottom: 6%;
-  right: 3%;
-}
-[data-scene="cub"] #portrait::before {
-  content: ""; position: absolute; inset: 89% 0 -3%; z-index: -1;
-  background: radial-gradient(ellipse, #1d274680 0%, transparent 70%);
-}
+/* Umka, the fishing hole and their shadows are part of the shoreline painting. */
+[data-scene="cub"] #portrait { display: none; }
 [data-scene="skater"] #portrait {
   width: min(61dvh, 38vw);
   top: auto;
@@ -164,17 +153,31 @@
     width: min(48dvh, 84vw);
     margin: 9dvh 1vw 0 0;
   }
-  #stop-dialog[data-scene="cub"][open] { background-position: 71% center; }
-  [data-scene="cub"] #portrait {
-    width: min(58dvh, 92vw);
-    margin: 9dvh 2vw 0 0;
-  }
+  [data-scene="cub"] section { grid-row: 2; }
   [data-scene] section {
     width: auto;
     justify-self: stretch;
     margin-inline: var(--edge);
     padding-inline: 4.5vw;
   }
+}
+@media (max-aspect-ratio: 1/1) {
+  #stop-dialog[data-scene="cub"][open] {
+    --town: url("cub.webp");
+    background-position: 77% 30%;
+  }
+}
+@media (aspect-ratio > 1/1) {
+  #stop-dialog[data-scene="cub"][open] { background-position: right 70%; }
+  /* The fishing hole begins 43% of the painting's width from its right edge. */
+  [data-scene="cub"] section { width: clamp(29vw, 100vw - 76dvh - var(--edge), 54vw); }
+}
+@media (max-width: 820px) and (max-height: 820px) {
+  #stop-dialog[data-scene="cub"][open] { font-size: 1rem; }
+  [data-scene="cub"] section { padding: .65rem .9rem; }
+  [data-scene="cub"] #dialogue { margin: .3em 0; }
+  [data-scene="cub"] .story-actions button { padding: .42em .65em; font-size: .9rem; }
+  [data-scene="cub"] #return-current { flex: initial; order: 0; }
 }
 @media (max-height: 520px) {
   #stop-dialog[data-scene][open] { font-size: 1rem; }

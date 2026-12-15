@@ -253,7 +253,9 @@
 .replacement-tv .sprite { height:45%; aspect-ratio:auto; }
 .replacement-tv::before { content:""; position:absolute; inset:47% 25% 23% 24%; background:#442611; }
 .room-layer[data-zone="tree"] .sprite { width:auto; transform:translate(-50%,-50%) scale(.86); }
-.room-object[data-zone="tree"] { left:16.8%; top:46%; width:17%; height:69%; border-radius:50%; }
+.room-object[data-zone="tree"] { left:16.8%; top:46%; width:17%; height:69%; border-radius:48% 48% 6% 6%; }
+.room-object[data-zone="tree"]:focus-visible { outline:none; }
+.room-object[data-zone="tree"]:focus-visible .map-label { outline:3px solid #183329; }
 .room-object[data-zone="window"] { left:50%; top:32%; width:32%; height:37%; }
 .room-object[data-zone="tv"] { left:83.7%; top:46%; width:18%; height:20%; }
 .room-object[data-zone="table"] .map-label { top:108%; transform:translate(-50%,-50%); }
@@ -261,7 +263,7 @@
 #television { left:83.5%; top:65%; width:18%; height:8%; }
 #television .map-label { top:50%; transform:translate(-50%,-50%); }
 .room-object::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; }
-.room-object:is(:hover,:focus-visible)::before {
+.room-object:not([data-zone="tree"]):is(:hover,:focus-visible)::before {
   box-shadow: inset 0 0 18px #fff9decc,0 0 12px 3px #fff7d7;
   animation: shimmer 1.6s infinite alternate ease-in-out;
 }

@@ -151,6 +151,9 @@
   position: absolute; bottom: 18%; left: 8%; height: 70%;
   filter: drop-shadow(-5px 6px 4px #48230670); pointer-events: none;
 }
+.room-world:has(.room-object[data-zone="tree"]:is(:hover,:focus-visible)) #room-tree {
+  filter: drop-shadow(0 0 1px #fff8d9) drop-shadow(0 0 3px #fff0b3) drop-shadow(0 0 8px #ffdc83);
+}
 @media (max-width: 640px) {
   #help { margin: 0; min-width: 44px; }
   #help span { display: none; }
@@ -178,7 +181,7 @@
 .room-object[data-zone="table"] {
   left: 53.5%; top: 71.3%; width: 48%; height: 15%; border-radius: 50%;
 }
-.room-object:hover, .room-object:focus-visible {
+.room-object:not([data-zone="tree"]):is(:hover,:focus-visible) {
   box-shadow: inset 0 0 14px #fff9de9c, 0 0 8px 2px #fff4caa3;
 }
 #television {
