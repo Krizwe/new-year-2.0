@@ -75,10 +75,14 @@
 }
 .map-marker:disabled { background: transparent; color: #eee5d3; opacity: 1; }
 /* Extend the flag button over its illustration, measured against the 16:9 world. */
+.map-marker[data-stop="start"]:enabled::before,
 .map-marker[data-stop^="town"]:enabled::before {
   content: ""; position: absolute; bottom: calc(100% - 48px);
   left: 50%; transform: translateX(-50%);
   width: 24cqw; height: 11cqw; border-radius: 50% 50% 15% 15%;
+}
+.map-marker[data-stop="start"]:enabled::before {
+  left: calc(50% - .8cqw); width: 11cqw; height: 8.5cqw; border-radius: 12%;
 }
 .map-marker[data-stop="town"]:enabled::before { left: calc(50% - 2cqw); height: 14cqw; }
 .map-marker[data-stop="town-3"]:enabled::before { width: 27cqw; }
