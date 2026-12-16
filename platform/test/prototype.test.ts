@@ -81,6 +81,8 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal((await participant.request.get('/api/health')).status(),200);
     await guest.goto('/');
     await guest.getByRole('heading',{name:'Новогоднее путешествие'}).waitFor();
+    await guest.locator('#room-preview .room-layer').first().waitFor({state:'attached'});
+    assert.equal(await guest.locator('#room-preview #room-tree').isVisible(),false);
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     await guest.getByRole('heading',{name:'Квартира Дяди Фёдора'}).waitFor();
     assert.equal(await guest.locator('#room-tree').isVisible(),false);
@@ -97,6 +99,10 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.getByRole('button',{name:'Как играть'}).click();
     await help.getByRole('button').click();
     await waitText(guest,'#current','Старт');
+    const busClearsLabel = () => guest.evaluate(() =>
+      document.getElementById('bus')!.getBoundingClientRect().bottom <
+      document.getElementById('current')!.getBoundingClientRect().top);
+    assert.ok(await busClearsLabel());
     assert.equal(await guest.getByRole('link',{name:/квартир/i}).count(),0);
     assert.equal(await guest.locator('.map-marker:disabled').count(),5);
     const beforeStart = await state();
@@ -144,6 +150,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.reload();
     await waitText(guest,'#current','Снежная королева');
     assert.equal(await guest.locator('#bus').evaluate(el => el.style.transform),'');
+    assert.ok(await busClearsLabel());
     const city = name => guest.getByRole('button',{name,exact:true});
     async function checkScene(id: string, name: string) {
       await waitText(guest,'#stop-name',name);
@@ -165,6 +172,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.locator('#map-wallet summary').click();
     await waitText(guest,'#balances li',String(item.price + 3) + ' ❄');
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await guest.locator('#room-preview #room-tree').waitFor();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     const table = guest.getByRole('button',{name:zone.name,exact:true});
     await guest.locator('#room-tree').waitFor();
@@ -241,6 +249,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await participant.setOffline(false);
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await guest.locator('#room-preview .decoration[data-item="' + item.id + '"]').waitFor();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','Умка');
     assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),'22%');

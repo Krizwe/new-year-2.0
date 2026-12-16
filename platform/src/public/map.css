@@ -111,7 +111,7 @@
 .map-marker[aria-current] .map-label { color: #fff2ce; background: #214837; border-color: #c19d55; }
 .map-marker:hover:enabled .map-label { outline: 2px solid #f9dd9d; }
 #bus {
-  position: absolute; transform: translate(-108%, -75%);
+  position: absolute; transform: translate(-110%, calc(-100% - 6px));
   width: clamp(48px,5.7vw,90px); height: auto; pointer-events: none;
   filter: drop-shadow(0 2px 1px #443b2399);
 }
@@ -151,6 +151,16 @@
 .story-actions form { margin-right: auto; }
 .story-actions button { min-height: 44px; padding: .5rem .8rem; font-size: 1rem; }
 .story-actions .quiet { background: white; color: var(--pine); }
+#room-preview {
+  position: relative; display: block; overflow: hidden;
+  aspect-ratio: 710 / 460; background: #805632;
+}
+#room-scene { position: absolute; inset: 0; pointer-events: none; }
+#room-preview #room-scene {
+  /* Center the 16:9 artwork inside the narrower postcard. */
+  left: 50%; width: auto; height: 100%; right: auto;
+  aspect-ratio: 16 / 9; transform: translateX(-50%);
+}
 #room-tree {
   position: absolute; bottom: 18%; left: 8%; height: 70%;
   filter: drop-shadow(-5px 6px 4px #48230670); pointer-events: none;

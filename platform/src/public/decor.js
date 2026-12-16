@@ -1,12 +1,49 @@
 'use strict';
-// Each painted close-up has its own coordinate system, shared by the room and the shop.
+// Position ornaments in the spaces between the four scalloped light strings.
+// Coordinates are percentages of the tree stage, in both views.
 const ornamentPlaces = [
-  [[50,22],[38,46],[53,60],[29,73]],
-  [[46,33],[59,44],[41,62],[64,71]],
-  [[55,29],[48,49],[64,58],[39,76]],
-  [[43,40],[56,54],[35,55],[51,73]],
-  [[51,38],[31,65]], [[57,36],[47,68]], [[44,54],[69,66]], [[60,65],[50,44]]
+  [[51,20],[46.5,48],[54,64],[38.9,73.5]],
+  [[47.5,33],[55,48],[43.5,61],[55.4,78.3]],
+  [[54.5,33],[50.8,50],[61,60],[45.3,78.4]],
+  [[51,36],[58.7,46],[47,64],[52,79.8]],
+  [[42.7,45],[40,59]], [[57.5,62],[58.7,76.5]],
+  [[50.5,65],[42,76.6]], [[61.9,73.5],[48.6,79.8]]
 ];
+
+// Each base is measured in its sprite cell. Floor and shelf heights are in scene coordinates.
+const bases = {
+  feast: [88,87,82,82,98,98,98,96,63,63,63,63,90,87,92,90],
+  ornaments: [95,95,93,88],
+  keepsakes: [94,97,94,95,92,94,91,91]
+};
+function placeOnSurface(layer,sheet,i,x,y,width,wide) {
+  const part = sprite(sheet,i,x,y,width);
+  let foot, spread;
+  if (sheet === 'feast') {
+    foot = bases.feast[i];
+    spread = [52,72,79,77,33,32,32,46,64,64,64,64,44,68,48,48][i];
+    if (wide) width *= i>=4 && i<8 ? .77 : .86;
+  } else if (sheet === 'ornaments') {
+    foot = bases.ornaments[i-12];
+    spread = [74,66,90,91][i-12];
+    width *= wide ? .85 : 1;
+    [x,y] = (wide ? [[39,92],[62,92],[46,96],[55.6,96.5]] :
+                    [[36.5,92],[64.5,92],[45.7,96],[56.7,96.5]])[i-12];
+  } else {
+    const k = i < 8 ? i-4 : i-8;
+    foot = bases.keepsakes[k];
+    spread = [83,38,84,47,80,45,80,81][k];
+    y = [77.4,78.2,46,46,86,86,86,86][k];
+  }
+  layer.classList.add('standing');
+  part.style.left = x+'%';
+  part.style.top = y+'%';
+  part.style.width = width+'%';
+  part.style.setProperty('--cast', (x-55)*.33+'%');
+  part.style.setProperty('--foot',foot+'%');
+  part.style.setProperty('--spread',spread+'%');
+  layer.append(part);
+}
 function sprite(sheet, index, x, y, size) {
   const part = element('span',undefined,'sprite ' + sheet);
   part.style.backgroundPosition = (index%4 * 100/3) + '% ' + (Math.floor(index/4)*100/3) + '%';
@@ -35,7 +72,7 @@ function paintedTrim(layer, index, x, y, width, height, rotation=0) {
 function winterArt(layer,sheet,i,icon) {
   if (sheet === 'festoon') {
     layer.classList.add('garland');
-    const positions = [[10,5,76,12],[9,83,74,10],[10,89,73,10],[8.5,76.5,76,10]];
+    const positions = [[10,5,76,12],[9,83,74,10],[10,89,73,10],[9.5,77,73,12]];
     if (icon) paintedTrim(layer,i,1,33,98,34);
     else paintedTrim(layer,i,...positions[i]);
   } else if (sheet === 'glass') {
@@ -98,7 +135,7 @@ function itemArt(item, mode) {
   } else if (['feast','ornaments','keepsakes'].includes(sheet)) {
     if (icon) put(50,50,95);
     else if (sheet === 'ornaments' && i<8) {
-      for (const [x,y] of ornamentPlaces[i]) put(50+(x-50)*.52,y,i<4 ? 4.1 : 4.8);
+      for (const [x,y] of ornamentPlaces[i]) put(x,y,i<4 ? 3.65 : 4.1);
     } else if (sheet === 'ornaments' && i<12) {
       // Align the socket of each topper to the fir tip, independent of stage aspect ratio.
       const wide = mode === 'decoration';
@@ -109,7 +146,9 @@ function itemArt(item, mode) {
     } else if (sheet === 'feast' && i>=8 && i<12) {
       layer.classList.add('settings');
       layer.style.zIndex = 64;
-      for (const x of [12,38,51,64,89]) put(x,x===12 || x===89 ? 60 : 64,11);
+      for (const x of [12,38,51,64,89]) {
+        placeOnSurface(layer,sheet,i,x,x===12 || x===89 ? 59 : 64,11,mode==='decoration');
+      }
     } else {
       const widths = {
         feast:[13,13,18,15,18,17,17,14,0,0,0,0,12,11,11,12],
@@ -117,11 +156,13 @@ function itemArt(item, mode) {
         keepsakes:[60,60,60,60,12,15,13,13,13,18,15,21,13,15,14,15]
       };
       if (sheet === 'keepsakes' && i<4) layer.classList.add('replacement-tv');
-      if (sheet === 'feast') layer.style.zIndex = Math.round(item.y);
       const grounded = sheet === 'feast' || (sheet === 'ornaments' && i>=12) ||
         (sheet === 'keepsakes' && (i>=12 || (i>=4 && i<8)));
-      if (grounded) layer.classList.add('standing');
-      put(item.x,item.y,widths[sheet][i]);
+      if (grounded) {
+        const y = sheet === 'feast' ? [46,52,49,46,38,36,37,35,0,0,0,0,54,63,63,54][i] : item.y;
+        if (sheet === 'feast') layer.style.zIndex = y;
+        placeOnSurface(layer,sheet,i,item.x,y,widths[sheet][i],mode==='decoration');
+      } else put(item.x,item.y,widths[sheet][i]);
     }
   } else {
     // Only fixed, locally authored vector designs are rendered as markup.
@@ -159,13 +200,13 @@ function swag(x,y,w,depth,n,style,icon=false) {
   return `<path d="${path}" stroke="#66462e" stroke-width="1.6" fill="none"/>` +
     rangeArt(n,(j)=>{
       const t=(j+.5)/n;
-      return light(x+t*w,y+depth*4*t*(1-t),3.5,style===1?'#ffdf79':bulbColors[j%5],j,style,icon?4:style===3?.6:1);
+      return light(x+t*w,y+depth*4*t*(1-t),3.5,style===1?'#ffdf79':bulbColors[j%5],j,style,icon?4:style===3?.48:.8);
     });
 }
 const designs = {
   lights:(i,icon)=>['400 280',icon?swag(30,75,340,85,7,i,true):rangeArt(4,j=>{
-    const width=33+18*j;
-    return swag(200-width/2,71+j*36,width,15+j*2,(i===3?3:4)+j,i);
+    const width=30+19*j;
+    return swag(204-j-width/2,68+j*39,width,11+j*1.6,4+j,i);
   }),0],
   mesh:(i,icon)=>{
     let lights='';
