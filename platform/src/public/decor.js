@@ -26,9 +26,9 @@ function placeOnSurface(layer,sheet,i,x,y,width,wide) {
   } else if (sheet === 'ornaments') {
     foot = bases.ornaments[i-12];
     spread = [74,66,90,91][i-12];
-    width *= wide ? .85 : 1;
+    width *= wide ? .85 : .76;
     [x,y] = (wide ? [[39,92],[62,92],[46,96],[55.6,96.5]] :
-                    [[36.5,92],[64.5,92],[45.7,96],[56.7,96.5]])[i-12];
+                    [[39,92],[62,92],[46.6,96],[55,96.5]])[i-12];
   } else {
     const k = i < 8 ? i-4 : i-8;
     foot = bases.keepsakes[k];
@@ -72,7 +72,7 @@ function paintedTrim(layer, index, x, y, width, height, rotation=0) {
 function winterArt(layer,sheet,i,icon) {
   if (sheet === 'festoon') {
     layer.classList.add('garland');
-    const positions = [[10,5,76,12],[9,83,74,10],[10,89,73,10],[9.5,77,73,12]];
+    const positions = [[19,7,67,12],[11,85,70,8.6],[11,91,70,8],[11,79.5,70,10]];
     if (icon) paintedTrim(layer,i,1,33,98,34);
     else paintedTrim(layer,i,...positions[i]);
   } else if (sheet === 'glass') {
@@ -135,11 +135,15 @@ function itemArt(item, mode) {
   } else if (['feast','ornaments','keepsakes'].includes(sheet)) {
     if (icon) put(50,50,95);
     else if (sheet === 'ornaments' && i<8) {
-      for (const [x,y] of ornamentPlaces[i]) put(x,y,i<4 ? 3.65 : 4.1);
+      const size = (i<4 ? 3.65 : 4.1) * (mode==='decoration' ? 1 : .8);
+      for (const [x,y] of ornamentPlaces[i]) {
+        // Keep the lowest row clear of the taller figures in the close-up.
+        put(x,mode==='detail-item' && y>72 ? y-1.8 : y,size);
+      }
     } else if (sheet === 'ornaments' && i<12) {
       // Align the socket of each topper to the fir tip, independent of stage aspect ratio.
       const wide = mode === 'decoration';
-      const part = sprite(sheet,i,wide ? 51.3 : 51.5,wide ? 14.2 : 14.4,wide ? 6.88 : 8);
+      const part = sprite(sheet,i,wide ? 51.3 : 51.5,wide ? 14.2 : 14.4,wide ? 6.88 : 6.2);
       const socketX = [111,108,107,106][i-8] / 216;
       part.style.transform = 'translate(' + (-100*socketX) + '%, -90%)';
       layer.append(part);

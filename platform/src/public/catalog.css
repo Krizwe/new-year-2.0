@@ -38,9 +38,22 @@
   animation: closer .32s ease-out;
 }
 [data-zone="tv"] .detail-stage { width: min(100cqw, 99cqh); height: min(100cqh,109cqw); }
+[data-zone="tree"] .detail-stage {
+  height: min(100cqh,104cqw);
+  container-type: size;
+  --tree-top: -7%;
+}
+[data-zone="tree"] .detail-stage:has([data-item^="top-"]) { --tree-top: -2%; }
+/* The fir and its decorations share a frame sized by height. Curtains stay on the wall. */
+[data-zone="tree"] .detail-stage::before,
+[data-zone="tree"] #detail-decor .detail-item {
+  position: absolute; inset: var(--tree-top) auto 0 50%;
+  width: min(174cqh,170cqw); transform: translateX(-50%);
+}
 [data-zone="tree"] .detail-stage::before {
-  content: ""; position: absolute; inset: 11% 36% 4%;
-  background: url("fir.webp") center / 100% 100% no-repeat;
+  content: "";
+  /* The fir occupies the middle 28% of the frame, 11% from the top. */
+  background: url("fir.webp") center 73.333% / 28% 85% no-repeat;
   filter: drop-shadow(-6px 7px 6px #51200f66);
 }
 @keyframes closer { from { opacity: .25; transform: scale(.88); } }
@@ -169,6 +182,16 @@
 .trim-6 { clip-path:polygon(0 0,100% 0,80% 100%,0 100%); }
 .trim-7 { clip-path:polygon(0 55%,32% 20%,43% 21%,49% 0,70% 0,100% 83%,100% 100%,0 100%); }
 .trim-8 { clip-path:polygon(0 0,100% 0,100% 100%,6% 100%,0 70%); }
+/* Brass tacks sit inside the painted loops, relative to each strip of the atlas. */
+.garland:not(.product-art) .trim::before,
+.garland:not(.product-art) .trim::after {
+  content:""; position:absolute; top:10%; width:2.1%; aspect-ratio:1;
+  border-radius:50%; transform:translateY(-50%);
+  background:radial-gradient(circle at 34% 30%,#ffedaa 4%,#dba251 26%,#9c5621 58%,#4c290f 72%);
+  box-shadow:0 1px 2px #321508bd;
+}
+.garland .trim::before { left:1.6%; }
+.garland .trim::after { right:1.6%; }
 .garland { z-index:4; filter:sepia(.12) drop-shadow(1px 3px 2px #38100a77); }
 .room-layer .garland { filter:sepia(.12) drop-shadow(.5px 1px 1px #38100a88); }
 /* The curtain layer covers the glass. Only the wooden frame needs masking. */
@@ -271,8 +294,11 @@
 .room-object[data-zone="tree"]:focus-visible { outline:none; }
 .room-object[data-zone="tree"]:focus-visible .map-label { outline:3px solid #183329; }
 #room-scene:has([data-item^="gifts-"]) ~ #room-zones [data-zone="tree"] .map-label { top:106%; }
-#room-scene:has(.garland) ~ #room-zones [data-zone="tv"] .map-label { top:136%; }
-#room-scene:has(.garland) ~ #television { top:73%; }
+/* Keep the controls below the lowest installed strand. */
+#room-scene:has(.trim-3) ~ #room-zones [data-zone="tv"] .map-label { top:136%; }
+#room-scene:has(.trim-3) ~ #television { top:73%; }
+#room-scene:has(.trim-1,.trim-2) ~ #room-zones [data-zone="tv"] .map-label { top:176%; }
+#room-scene:has(.trim-1,.trim-2) ~ #television { top:calc(71% + 3.5rem); }
 .room-object[data-zone="window"] { left:50%; top:32%; width:32%; height:37%; }
 .room-object[data-zone="tv"] { left:83.7%; top:46%; width:18%; height:20%; }
 .room-object[data-zone="table"] .map-label { top:108%; transform:translate(-50%,-50%); }
