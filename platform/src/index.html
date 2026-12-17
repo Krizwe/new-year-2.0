@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="public/map.css">
   <link rel="stylesheet" href="public/nutcracker.css">
   <link rel="stylesheet" href="public/catalog.css">
-  <script src="public/sync.js" defer></script><script src="public/play.js" defer></script>
+  <script src="public/sync.js" defer></script><script src="public/decor.js" defer></script><script src="public/play.js" defer></script>
 </head>
 <body>
 <main id="home" class="landing">
@@ -96,12 +96,28 @@
     <button type="button" class="map-control" id="find-tv" hidden>К телевизору</button>
   </div>
   <dialog id="catalog-dialog" aria-labelledby="zone-name">
-    <div class="detail-stage" aria-hidden="true"><div id="detail-decor"></div></div>
+    <div class="detail-view" aria-hidden="true">
+      <div class="detail-stage"><div id="detail-decor"></div></div>
+    </div>
     <form method="dialog" class="detail-back"><button autofocus>← К комнате</button></form>
     <section class="product-shelf">
-      <h2 id="zone-name"></h2>
-      <div id="catalog" role="group" aria-labelledby="zone-name"></div>
-      <p>Заказ через капитана</p>
+      <div class="catalog-title">
+        <h2 id="zone-name"></h2>
+        <details id="catalog-wallet">
+          <summary id="zone-balance" aria-label="Снежинки всех команд"></summary>
+          <ul class="map-paper balances" id="all-balances"></ul>
+        </details>
+      </div>
+      <div class="shelf-body">
+        <div id="categories" role="group" aria-label="Категории"></div>
+        <div class="choices">
+          <p id="rule" aria-live="polite"></p>
+          <div id="catalog" role="group" aria-labelledby="zone-name"></div>
+        </div>
+      </div>
+      <div class="order-note"><span>Заказ через капитана</span>
+        <button type="button" id="reset-preview" hidden>Сбросить примерку</button>
+      </div>
     </section>
   </dialog>
   <dialog id="video-dialog" class="map-paper room-dialog" aria-labelledby="video-title">

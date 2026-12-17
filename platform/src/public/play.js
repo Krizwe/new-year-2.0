@@ -199,86 +199,126 @@ function renderRoute(state, continuous) {
       !matchMedia('(prefers-reduced-motion: reduce)').matches) drive(state.route[previous],stop);
   else parkBus();
 }
-let selectedZone;
-let previewItem;
+let selectedZone, category;
+const preview = new Map();
+const shelf = byId('catalog-dialog');
 
-function renderCatalog(state, zoneId) {
-  const zone = state.zones.find(z => z.id === zoneId);
-  if (!zone) return;
+function openCatalog(zone) {
+  selectedZone = zone.id;
+  preview.clear();
+  shelf.dataset.zone = zone.id;
+  byId('room-wallet').open = false;
+  byId('catalog-wallet').open = false;
   byId('zone-name').textContent = zone.name;
+  const choices = routeState.items.filter(item => item.zone === zone.id);
+  const categories = [...new Set(choices.map(item => item.category))];
+  category = categories[0];
+  byId('categories').replaceChildren(...categories.map(name => {
+    const tab = element('button');
+    tab.type = 'button';
+    tab.dataset.name = name;
+    tab.append(itemArt(choices.find(item => item.category === name),'icon'),element('span',name));
+    tab.onclick = () => {
+      category = name;
+      byId('catalog').replaceChildren();
+      renderCatalog(routeState);
+    };
+    return tab;
+  }));
+  byId('catalog').replaceChildren();
+  renderCatalog(routeState);
+  shelf.showModal();
+  byId('categories').scrollTop = byId('catalog').scrollTop = 0;
+}
+function renderCatalog(state) {
+  const zone = state.zones.find(z => z.id === selectedZone);
+  const items = state.items.filter(i => i.zone === zone.id);
+  const bought = new Set(state.purchased);
+  const occupied = new Set(items.filter(i => bought.has(i.id)).map(i => i.slot));
+  for (const slot of occupied) preview.delete(slot);
+  const balance = state.teams.find(t => t.id === zone.team).balance;
+  byId('zone-balance').textContent = balance + ' ❄';
+  byId('all-balances').replaceChildren(...Array.from(byId('balances').children,li => li.cloneNode(true)));
+  const options = items.filter(i => i.category === category);
+  const single = options.length > 1 && options.every(i => i.slot === options[0].slot);
+  byId('rule').textContent = single ? 'Только один вариант' : 'Можно выбрать несколько';
+  for (const button of byId('categories').children) {
+    button.setAttribute('aria-pressed',String(button.dataset.name === category));
+  }
   const catalog = byId('catalog');
-  byId('detail-decor').replaceChildren();
-  for (const item of state.items.filter(i => i.zone === zoneId)) {
-    const bought = state.purchased.includes(item.id);
+  for (const item of options) {
+    const owned = bought.has(item.id);
+    const locked = occupied.has(item.slot);
+    const chosen = preview.get(item.slot) === item.id;
     let card = catalog.querySelector('[data-item="' + item.id + '"]');
     if (!card) {
       card = element('button',undefined,'product-card');
       card.type = 'button';
       card.dataset.item = item.id;
-      const art = element('span',item.decoration,'product-art');
-      art.setAttribute('aria-hidden','true');
       const info = element('span',undefined,'product-info');
       info.append(element('strong',item.name),element('span',item.price + ' ❄','product-price'),
         element('small',undefined,'product-status'));
-      card.append(art,info);
+      card.append(itemArt(item,'icon'),info);
       card.onclick = () => {
-        previewItem = previewItem === item.id ? undefined : item.id;
-        renderCatalog(routeState,zoneId);
+        if (preview.get(item.slot) === item.id) preview.delete(item.slot);
+        else preview.set(item.slot,item.id);
+        renderCatalog(routeState);
       };
       catalog.append(card);
     }
-    const preview = !bought && previewItem === item.id;
-    card.disabled = bought;
-    card.setAttribute('aria-pressed',String(preview || bought));
-    card.querySelector('.product-status').textContent = bought ? 'В квартире' : preview ? 'Убрать из просмотра' : 'Предпросмотр';
-    if (bought || preview) {
-      const decoration = element('span',item.decoration,'detail-item');
-      decoration.dataset.item = item.id;
-      byId('detail-decor').append(decoration);
-    }
+    card.disabled = locked;
+    card.setAttribute('aria-pressed',String(chosen || owned));
+    card.querySelector('.product-status').textContent = owned ? '✓ В квартире' : locked ? 'Место занято' :
+      chosen ? 'Убрать из просмотра' : 'Примерить';
   }
+  const displayed = items.filter(i => bought.has(i.id) || preview.get(i.slot) === i.id);
+  const detail = byId('detail-decor');
+  detail.replaceChildren(...displayed.map(item=>itemArt(item,'detail-item')));
+  if (!detail.querySelector('.drapes')) {
+    // Other close-ups show the edge of the installed curtains, never a pending preview.
+    const installed = state.items.find(item => bought.has(item.id) && item.decoration.startsWith('curtains:'));
+    detail.append(installed ? itemArt(installed,'backdrop-curtain') : defaultCurtains());
+  }
+  byId('reset-preview').hidden = !preview.size;
 }
+byId('reset-preview').onclick = () => { preview.clear(); renderCatalog(routeState); };
+
+function defaultCurtains() {
+  const curtains = element('span',undefined,'drapes tulle');
+  curtains.setAttribute('aria-hidden','true');
+  return curtains;
+}
+
 function renderRoom(state) {
   byId('room-tree').hidden = !state.treeReceived;
   byId('find-tree').hidden = !state.treeReceived;
-  byId('decor').replaceChildren();
-  for (const item of state.items.filter(i => state.purchased.includes(i.id))) {
-    const decor = element('span',item.decoration,'decoration');
-    decor.dataset.item = item.id;
-    decor.setAttribute('role','img'); decor.setAttribute('aria-label',item.name);
-    decor.style.left = item.x + '%'; decor.style.top = item.y + '%';
-    byId('decor').append(decor);
-  }
-  if (!byId('room-zones').childElementCount) {
-    for (const [index,zone] of state.zones.entries()) {
-      const button = element('button',undefined,'room-object');
+  const layers = [];
+  for (const zone of state.zones) {
+    if (zone.id === 'tree' && !state.treeReceived) continue;
+    const layer = element('div',undefined,'room-layer');
+    layer.dataset.zone = zone.id;
+    for (const item of state.items.filter(i => i.zone === zone.id && state.purchased.includes(i.id))) {
+      layer.append(itemArt(item,'decoration'));
+    }
+    if (zone.id === 'window' && !layer.querySelector('.drapes')) layer.append(defaultCurtains());
+    layers.push(layer);
+    let button = byId('room-zones').querySelector('[data-zone="' + zone.id + '"]');
+    if (!button) {
+      button = element('button',undefined,'room-object');
       button.type = 'button';
       button.dataset.zone = zone.id;
       button.setAttribute('aria-haspopup','dialog');
       button.append(element('span',zone.name,'map-label'));
-      if (zone.id !== 'table') {
-        const anchor = state.items.find(item => item.zone === zone.id);
-        button.style.left = (anchor?.x ?? (index + 1) * 100 / (state.zones.length + 1)) + '%';
-        button.style.top = (anchor?.y ?? 50) + '%';
-      }
-      button.onclick = () => {
-        selectedZone = zone.id;
-        previewItem = undefined;
-        byId('catalog').replaceChildren();
-        byId('catalog-dialog').dataset.zone = zone.id;
-        renderCatalog(routeState,selectedZone);
-        byId('room-wallet').open = false;
-        byId('catalog-dialog').showModal();
-      };
+      button.onclick = () => openCatalog(zone);
       byId('room-zones').append(button);
     }
   }
-  if (byId('catalog-dialog').open) renderCatalog(state,selectedZone);
+  byId('decor').replaceChildren(...layers);
+  if (shelf.open) renderCatalog(state);
   if (state.finale.video !== lastVideo) {
     if (byId('video-dialog').open) byId('video-dialog').close();
     lastVideo = state.finale.video;
     byId('television').hidden = !lastVideo;
-    byId('find-tv').hidden = !lastVideo;
   }
 }
 byId('television').onclick = () => {
@@ -296,7 +336,12 @@ byId('video-dialog').addEventListener('close',() => {
   byId('player').querySelector('video')?.pause();
   byId('player').replaceChildren();
 });
-byId('find-tv').onclick = () => byId('television').focus();
+byId('find-tv').hidden = false;
+byId('find-tv').onclick = () => {
+  const target = lastVideo ? byId('television') : byId('room-zones').querySelector('[data-zone="tv"]');
+  target?.scrollIntoView({block:'center',inline:'center'});
+  target?.focus({preventScroll:true});
+};
 byId('find-tree').onclick = () => byId('room-tree').scrollIntoView({block:'center',inline:'center'});
 const roomViewport = byId('room-viewport');
 new ResizeObserver(() => {
