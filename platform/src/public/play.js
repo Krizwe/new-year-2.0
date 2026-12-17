@@ -60,10 +60,19 @@ let instructionsSeen = false;
 function showInstructions() {
   byId('map-wallet').open = false;
   byId('instructions').showModal();
+  byId('instructions').scrollTop = 0;
   instructionsSeen = true;
   try { localStorage.setItem('ny-instructions','seen'); } catch {}
 }
 byId('help').onclick = showInstructions;
+function placeConnectionStatus() {
+  const host = document.querySelector('#catalog-dialog[open] .order-note, #stop-dialog[open] section')
+    || byId(document.querySelector('main:not([hidden])').id + '-status');
+  host.append(byId('connection'));
+}
+for (const dialog of [byId('catalog-dialog'),byId('stop-dialog')]) {
+  dialog.addEventListener('close',placeConnectionStatus);
+}
 function navigate(event) {
   const room = location.hash === '#room';
   const map = location.hash === '#map';
@@ -80,7 +89,7 @@ function navigate(event) {
   const prefix = map ? 'map-' : 'room-';
   byId(prefix + 'balances').append(byId('balances'));
   byId(prefix + 'call').append(byId('call'));
-  byId(prefix + 'status').append(byId('connection'));
+  placeConnectionStatus();
   parkBus();
   if (event) {
     const section = home ? 'home' : room ? 'room' : 'map';
@@ -146,7 +155,10 @@ function openStop(index) {
   byId('portrait').dataset.guide = stop.portrait || 'bus';
   byId('start-error').hidden = true;
   renderStory();
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+    placeConnectionStatus();
+  }
   byId('next-line').focus();
   if (!index && !routeState.treeReceived) void collectTree();
 }
@@ -181,23 +193,33 @@ function renderRoute(state, continuous) {
   bus.alt = 'Автобус: ' + stop.name;
   bus.hidden = false;
   byId('show-current').hidden = false;
-  byId('stops').replaceChildren(...state.route.map((point,index) => {
+  const stops = byId('stops');
+  // Keep the opener in the DOM so a dialogue can return focus after the bus moves.
+  if (!stops.childElementCount) stops.append(...state.route.map((point,index) => {
     const marker = element('button',undefined,'map-marker');
     marker.type = 'button';
     marker.style.left = point.x + '%';
     marker.style.top = point.y + '%';
-    marker.disabled = index > state.current;
     marker.dataset.stop = point.id;
-    if (index === state.current) marker.setAttribute('aria-current','step');
     const flag = element('span',undefined,'map-flag');
     flag.dataset.number = index === 0 ? '❄' : index === state.route.length-1 ? '★' : String(index);
     flag.setAttribute('aria-hidden','true');
     const label = element('span',point.name,'map-label');
-    if (index === state.current) label.id = 'current';
     marker.append(flag,label);
     marker.onclick = () => openStop(index);
     return marker;
   }));
+  for (const [index,marker] of Array.from(stops.children).entries()) {
+    marker.disabled = index > state.current;
+    const label = marker.querySelector('.map-label');
+    if (index === state.current) {
+      marker.setAttribute('aria-current','step');
+      label.id = 'current';
+    } else {
+      marker.removeAttribute('aria-current');
+      label.removeAttribute('id');
+    }
+  }
   if (byId('stop-dialog').open) {
     byId('return-current').hidden = reading === state.current;
     const taskHeading = byId('dialogue').querySelector('h3');
@@ -230,15 +252,19 @@ function openCatalog(zone) {
       category = name;
       byId('catalog').replaceChildren();
       renderCatalog(routeState);
+      byId('catalog').scrollTop = 0;
+      tab.scrollIntoView({block:'nearest'});
     };
     return tab;
   }));
   byId('catalog').replaceChildren();
   renderCatalog(routeState);
   shelf.showModal();
+  placeConnectionStatus();
   byId('categories').scrollTop = byId('catalog').scrollTop = 0;
 }
 function renderCatalog(state) {
+  const focused = document.activeElement;
   const zone = state.zones.find(z => z.id === selectedZone);
   const items = state.items.filter(i => i.zone === zone.id);
   const bought = new Set(state.purchased);
@@ -271,6 +297,7 @@ function renderCatalog(state) {
         if (preview.get(item.slot) === item.id) preview.delete(item.slot);
         else preview.set(item.slot,item.id);
         renderCatalog(routeState);
+        card.scrollIntoView({block:'nearest'});
       };
       catalog.append(card);
     }
@@ -288,6 +315,9 @@ function renderCatalog(state) {
     detail.append(installed ? itemArt(installed,'backdrop-curtain') : defaultCurtains());
   }
   byId('reset-preview').hidden = !preview.size;
+  if ((focused === byId('reset-preview') && focused.hidden) || (catalog.contains(focused) && focused.disabled)) {
+    byId('categories').querySelector('[aria-pressed="true"]').focus();
+  }
 }
 byId('reset-preview').onclick = () => { preview.clear(); renderCatalog(routeState); };
 
@@ -362,10 +392,13 @@ const refresh = synchronize((state,continuous) => {
   renderBalances(state.teams);
   renderRoute(state,continuous);
   renderRoom(state);
-  byId('call').replaceChildren();
-  if (state.finale.call) {
-    const call = element('a','Открыть общий звонок','button');
-    call.href = state.finale.call; call.target = '_blank'; call.rel = 'noopener noreferrer';
-    byId('call').append(call);
+  const call = byId('call');
+  if (!state.finale.call) call.replaceChildren();
+  else if (call.firstElementChild?.getAttribute('href') !== state.finale.call) {
+    const link = element('a',undefined,'button');
+    link.append(element('span','Открыть общий звонок'),element('span','Звонок','short-call'));
+    link.setAttribute('aria-label','Открыть общий звонок');
+    link.href = state.finale.call; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    call.replaceChildren(link);
   }
 });
