@@ -44,6 +44,7 @@
 .map-toolbar { top: max(1rem, env(safe-area-inset-top)); justify-content: space-between; }
 .map-dock { bottom: max(1rem, env(safe-area-inset-bottom)); justify-content: flex-end; align-items: end; }
 .map-toolbar > *, .map-dock > * { pointer-events: auto; }
+.map-dock > div:not(:has(a)), .short-call { display: none; }
 .map-control, .map-dock #call a {
   display: inline-flex; align-items: center; justify-content: center; gap: .55em;
   min-height: 44px; margin: 0; padding: .52rem .95rem;
@@ -75,8 +76,7 @@
 }
 .map-marker:disabled { background: transparent; color: #eee5d3; opacity: 1; }
 /* Extend the flag button over its illustration, measured against the 16:9 world. */
-.map-marker[data-stop="start"]:enabled::before,
-.map-marker[data-stop^="town"]:enabled::before {
+.map-marker:enabled::before {
   content: ""; position: absolute; bottom: calc(100% - 48px);
   left: 50%; transform: translateX(-50%);
   width: 24cqw; height: 11cqw; border-radius: 50% 50% 15% 15%;
@@ -86,6 +86,7 @@
 }
 .map-marker[data-stop="town"]:enabled::before { left: calc(50% - 2cqw); height: 14cqw; }
 .map-marker[data-stop="town-3"]:enabled::before { width: 27cqw; }
+.map-marker[data-stop="home"]:enabled::before { width: 17cqw; height: 10cqw; }
 .map-flag {
   position: relative; display: block; width: 4px; height: 48px;
   background: linear-gradient(to right,#584321,#d5b567,#634b2a);
@@ -119,6 +120,9 @@
   position: absolute; top: 4.5rem; left: 1rem; max-width: min(22rem, 70vw);
   pointer-events: none;
 }
+#connection:not(:empty) { color: #382910; margin: .4rem 0; font: 1rem/1.3 Georgia, serif; }
+#home-status { text-align: center; }
+.scene-wallet[open] { z-index: 1; }
 #help { margin-right: auto; }
 #help span { font-size: inherit; }
 #instructions, #stop-dialog {
@@ -171,8 +175,8 @@
 @media (max-width: 640px) {
   #help { margin: 0; min-width: 44px; }
   #help span { display: none; }
-  #map .map-toolbar { gap: .3rem; }
-  #map .map-control { padding-inline: .5rem; }
+  .map-toolbar, .map-dock { gap: .3rem; }
+  .map-control, .map-dock #call a { padding-inline: .5rem; }
   #stop-dialog[open] { display: block; padding: .9rem; }
   #portrait { float: left; width: 23%; height: 7.2rem; min-height: 0; margin: 0 .8rem .6rem 0; }
   #stop-dialog h2 { font-size: 1.35rem; }
@@ -180,10 +184,8 @@
   .story-actions button { padding: .45rem; font-size: .94rem; }
   #return-current { order: 1; flex: 1 0 100%; }
 }
-@media (max-width: 355px) {
-  #map .map-control { font-size: .85rem; padding-inline: .35rem; gap: .25em; }
-}
 .apartment { background: #805632; }
+.room-world { container-type: inline-size; }
 .room-object {
   position: absolute; min-width: 44px; min-height: 44px; transform: translate(-50%, -50%);
   padding: 0; border: 0; border-radius: .5rem; background: transparent;
@@ -199,8 +201,13 @@
   box-shadow: inset 0 0 14px #fff9de9c, 0 0 8px 2px #fff4caa3;
 }
 #television {
-  left: 82.2%; top: 46%; width: 11%; height: 15%; border-radius: 16%;
+  left: 82.2%; top: 46%; width: 12%; height: 14%; border-radius: 16%;
   background: #ffedbb21; box-shadow: inset 0 0 1rem #ffe5a6b3;
+}
+#television .map-label { top: 50%; transform: translate(-50%, -50%); padding-inline: .45rem; }
+@container (max-width: 860px) {
+  #television .map-label { padding-inline: .7rem; }
+  #television .map-label span { display: none; }
 }
 #decor { pointer-events: none; }
 .room-dialog {
@@ -217,5 +224,18 @@
 @media (max-width: 480px) {
   .map-toolbar,.map-dock { left: .6rem; right: .6rem; }
   .map-toolbar { top: max(.6rem, env(safe-area-inset-top)); }
-  .map-control { font-size: .98rem; }
+  .map-control, .map-dock #call a { font-size: .98rem; }
+}
+@media (max-width: 610px), (max-height: 500px) {
+  #call a > span:first-child { display: none; }
+  .short-call { display: inline; }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 3/2) {
+  .apartment .map-dock { bottom: max(.35rem, env(safe-area-inset-bottom)); }
+  .apartment .map-dock #call a { padding-inline: .5rem; }
+}
+@media (max-width: 380px) {
+  .map-control, .map-dock #call a { font-size: .85rem; padding-inline: .35rem; gap: .25em; }
+  #map-call { margin-right: auto; }
+  #map .map-toolbar a span { display: none; }
 }

@@ -48,6 +48,59 @@ test('В каждой зоне пять категорий с двумя шка�
   assert.equal(new Set(items.map(i => i.zone + '/' + i.slot)).size,53);
 });
 
+test('Меню, правила, примерка и финал на небольших экранах', {timeout:60000}, async () => {
+  const config = loadConfig();
+  const server = createApp(config);
+  server.listen(0,'127.0.0.1'); await once(server,'listening');
+  let browser;
+  try {
+    browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'});
+    const page = await browser.newPage({baseURL:'http://127.0.0.1:' + server.address().port});
+    page.setDefaultTimeout(6000);
+    await page.route('**/api/state', req => req.fulfill({json:{
+      ...config, version:1, current:config.route.length-1, treeReceived:true,
+      teams:config.teams.map(team => ({...team,balance:15})),
+      purchased:['festoon-2','gifts-3','screen-2'], finale:{call:config.finale.call,video:'/api/finale/video'}
+    }}));
+    for (const [width,height] of [[320,568],[568,320],[844,390]]) {
+      await page.setViewportSize({width,height});
+      await page.goto('/');
+      await page.locator('#room-preview #room-tree').waitFor();
+      assert.ok(await page.locator('.postcard-label').evaluateAll(labels =>
+        labels.every(label => label.getBoundingClientRect().bottom <= window.innerHeight)));
+      await page.locator('a[href="#map"]').click();
+      const help = page.locator('#instructions');
+      if (!await help.isVisible()) await page.locator('#help').click();
+      assert.equal(await help.evaluate(el => el.scrollTop),0);
+      await help.locator('button').click();
+      await page.locator('#map a[href="#home"]').click();
+      await page.locator('a[href="#room"]').click();
+      await page.locator('#room-zones [data-zone=table]').click();
+      await page.getByRole('button',{name:'Посуда',exact:true}).click();
+      const last = page.locator('.product-card').last();
+      await last.click();
+      assert.ok(await last.evaluate(card => {
+        const status = card.querySelector('.product-status')!.getBoundingClientRect();
+        return status.bottom <= card.getBoundingClientRect().bottom &&
+          status.bottom <= card.parentElement!.getBoundingClientRect().bottom + 1;
+      }));
+      await page.getByRole('button',{name:'Еда',exact:true}).click();
+      assert.equal(await page.locator('#catalog').evaluate(el => el.scrollTop),0);
+      await page.keyboard.press('Escape');
+      if (await page.locator('#find-tv').isVisible()) await page.locator('#find-tv').click();
+      for (const selector of ['#television','#room-zones [data-zone=tv] .map-label']) {
+        const box = await page.locator(selector).boundingBox();
+        const call = await page.locator('#call a').boundingBox();
+        assert.ok(box.y + box.height <= call.y || box.x + box.width <= call.x, width + ' ' + selector);
+        await page.locator(selector).click({trial:true});
+      }
+    }
+  } finally {
+    await browser?.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test('Сквозной сценарий с PostgreSQL и независимыми браузерами', {timeout:120000}, async () => {
   const maintenance = new pg.Client();
   const database = 'ny_test_' + randomUUID().replaceAll('-','');
@@ -219,13 +272,16 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal(await guest.locator('.detail-item').count(),3);
     await city('Сбросить примерку').click();
     assert.equal(await guest.locator('.detail-item').count(),0);
+    assert.equal(await guest.locator('#categories [aria-pressed=true]:focus').count(),1);
     await city('Сладости и фрукты').click();
+    await product.focus();
     assert.deepEqual((await state()).purchased,[]);
     const sent = desk.waitForRequest(req => req.url().endsWith('/api/admin/command') && req.postDataJSON().type === 'buy');
     await desk.getByRole('button',{name:'Провести покупку'}).click();
     const submitted = (await sent).postDataJSON();
     await waitText(guest,'#catalog','В квартире');
     assert.ok(await product.isDisabled());
+    assert.equal(await guest.locator('#categories [aria-pressed=true]:focus').count(),1);
     await guest.getByRole('button',{name:/К комнате/}).click();
     await guest.getByRole('img',{name:item.name,exact:true}).waitFor();
     assert.equal((await send(admin,buy,submitted.requestId)).status(),200);
@@ -243,12 +299,17 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
     await waitText(guest,'#connection','Нет связи');
     await guest.getByRole('img',{name:item.name,exact:true}).waitFor();
+    await table.click();
+    await waitText(guest,'#catalog-dialog #connection','Нет связи');
+    await guest.keyboard.press('Escape');
+    await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await waitText(guest,'#home #connection','Нет связи');
     const advance = {type:'advance',version:afterBuy.version};
     const moves = await Promise.all([send(admin,advance),send(other,advance)]);
     assert.deepEqual(moves.map(r => r.status()).sort(),[200,409]);
     await participant.setOffline(false);
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await guest.locator('#connection').waitFor({state:'hidden'});
     await guest.locator('#room-preview .decoration[data-item="' + item.id + '"]').waitFor();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','Умка');
@@ -265,6 +326,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await city('К текущей остановке').click();
     await checkScene('skater','Волк');
     await guest.locator('#stop-dialog .quiet').click();
+    assert.equal(await guest.locator('.map-marker:focus').count(),1);
     await city('Снежная королева').click();
     await city('Далее').click();
     await city('К заданию').click();

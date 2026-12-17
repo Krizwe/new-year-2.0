@@ -86,38 +86,41 @@
   z-index:2; position:absolute; right:0; top:105%; width:min(19rem,84vw);
   text-align:left; padding:.35rem .8rem; font-size:1rem; border-radius:.6rem;
 }
-.shelf-body { min-height:0; display:grid; grid-template-columns: 30% 1fr; gap:.6rem; }
+.shelf-body { min-height:0; display:grid; grid-template-columns: 30% minmax(0,1fr); gap:.6rem; }
 #categories,#catalog,.choices { display:grid; gap:.5rem; min-height:0; }
-#categories,#catalog { overflow:auto; scrollbar-width:thin; padding:3px; }
-#categories { grid-template-rows:repeat(5,minmax(72px,1fr)); }
+#categories,#catalog {
+  overflow:auto; scrollbar-width:thin; padding:3px;
+  grid-template-columns:minmax(0,1fr); grid-auto-rows:minmax(min-content,1fr);
+}
 .choices { grid-template-rows:auto minmax(0,1fr); }
 #rule { margin:0; font-size:clamp(.9rem,1.15vw,1.1rem); }
-#catalog { grid-template-rows:repeat(4,minmax(95px,1fr)); }
 #categories button,.product-card {
   display:flex; justify-content:center; align-items:center; gap:.3em;
   border: 2px solid #bc9959; border-radius:.8rem;
-  font: inherit; line-height:1.13;
+  font: inherit; line-height:1.13; overflow-wrap:anywhere;
   color: #422906; background: #f9dfad url("cover-paper.webp");
   box-shadow: inset 0 0 0 1px #78532a, 0 2px 4px #0b201d80;
 }
 #categories button {
   flex-direction:column; padding:.2em; color:#ffeac4; background:#17382688;
-  font-size:clamp(.85rem,1.2vw,1.22rem); overflow-wrap:anywhere;
+  font-size:clamp(.85rem,1.2vw,1.22rem); min-height:72px;
 }
 #categories button[aria-pressed="true"] { color:#173626; background:#f9dfad url("cover-paper.webp"); font-weight:bold; }
 #categories button:hover,.product-card:enabled:hover { border-color:#ffdfa3; }
 .product-shelf :focus-visible { outline:2px solid white; outline-offset:1px; }
-.product-card { padding:.4em; font-size:clamp(1.04rem,1.42vw,1.35rem); }
+.product-card { min-height:95px; padding:.4em; font-size:clamp(1.04rem,1.42vw,1.35rem); }
 .product-card[aria-pressed="true"] { border-color:#80bc86; box-shadow: inset 0 0 0 3px #326438; }
 .product-card:disabled[aria-pressed="false"] { opacity:.68; }
-.product-info { display:grid; flex:1; gap:.27rem; justify-items:center; text-align:center; }
+.product-info { display:grid; flex:1; min-width:0; gap:.27rem; justify-items:center; text-align:center; }
 .product-price { color:#184963; font-weight:bold; }
 .product-status { font-size:.81em; color:#25432c; }
 .product-art { position:relative; display:block; flex:none; width:42%; max-width:7.6rem; aspect-ratio:1; isolation:isolate; }
-#categories .product-art { height:52%; width:auto; max-width:85%; }
+#categories .product-art { height:clamp(2rem,7dvh,5rem); width:auto; max-width:85%; }
 .night-icon { background:radial-gradient(ellipse,#497997 10%,#1e405c 60%,transparent 72%); }
 .order-note { margin-top:.7em; padding:.6em .3em 0; border-top:1px solid #dbb568; min-height:3.2rem; }
 .order-note:has([hidden]) { justify-content:center; }
+.order-note:has(#connection:not(:empty)) > span { display:none; }
+.order-note #connection:not(:empty) { order:-1; margin:0; padding:.2rem; background:none; color:inherit; font:inherit; }
 #reset-preview { padding:.4rem .6rem; font-size:.93rem; color:inherit; border-color:#be9953; min-height:40px; }
 
 /* The four planes register the same layers on the wide shot. */
@@ -293,18 +296,30 @@
 .room-object[data-zone="tree"] { left:16.8%; top:46%; width:17%; height:69%; border-radius:48% 48% 6% 6%; }
 .room-object[data-zone="tree"]:focus-visible { outline:none; }
 .room-object[data-zone="tree"]:focus-visible .map-label { outline:3px solid #183329; }
-#room-scene:has([data-item^="gifts-"]) ~ #room-zones [data-zone="tree"] .map-label { top:106%; }
-/* Keep the controls below the lowest installed strand. */
-#room-scene:has(.trim-3) ~ #room-zones [data-zone="tv"] .map-label { top:136%; }
-#room-scene:has(.trim-3) ~ #television { top:73%; }
-#room-scene:has(.trim-1,.trim-2) ~ #room-zones [data-zone="tv"] .map-label { top:176%; }
-#room-scene:has(.trim-1,.trim-2) ~ #television { top:calc(71% + 3.5rem); }
+#room-scene:has([data-item^="gifts-"]) ~ #room-zones { --tree-label:106%; }
+.room-object[data-zone="tree"] .map-label { top:var(--tree-label,100%); }
+/* Make room for the installed strands below the TV, relative to the 16:9 artwork. */
+#room-scene:has(.trim-3) ~ #room-zones { --trim-height:4.05cqw; }
+#room-scene:has(.trim-1,.trim-2) ~ #room-zones { --trim-height:8.55cqw; }
 .room-object[data-zone="window"] { left:50%; top:32%; width:32%; height:37%; }
 .room-object[data-zone="tv"] { left:83.7%; top:46%; width:18%; height:20%; }
+.room-object[data-zone="tv"] .map-label { top:calc(100% + var(--trim-height,0px)); }
+/* Once the screen plays the greeting, keep the catalogue on its own label. */
+#room-zones:has(+ #television:not([hidden])) [data-zone="tv"] {
+  top:calc(56% + var(--trim-height,0px) + .55rem); width:auto; height:auto;
+}
+#room-zones:has(+ #television:not([hidden])) [data-zone="tv"] .map-label {
+  position:static; transform:none;
+}
 .room-object[data-zone="table"] .map-label { top:108%; transform:translate(-50%,-50%); }
 .room-object[data-zone="window"] .map-label { top:0; transform:translate(-50%,-90%); }
-#television { left:83.5%; top:65%; width:18%; height:8%; }
-#television .map-label { top:50%; transform:translate(-50%,-50%); }
+@media (min-aspect-ratio: 19/10) {
+  .room-object[data-zone="window"] .map-label { top:19%; }
+  .room-object[data-zone="tree"] .map-label { top:96%; left:120%; }
+}
+@media (max-height: 650px) and (max-aspect-ratio: 13/10) {
+  .room-object[data-zone="window"] .map-label { transform:translateX(-50%); }
+}
 .room-object::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; }
 .room-object:not([data-zone="tree"]):is(:hover,:focus-visible)::before {
   box-shadow: inset 0 0 18px #fff9decc,0 0 12px 3px #fff7d7;
@@ -326,10 +341,8 @@
   .product-shelf h2 { font-size:1.12rem; }
   #zone-balance { font-size:.9rem; padding:.3em .6em; }
   #categories,#catalog,.choices,.shelf-body { gap:.25rem; }
-  #categories { grid-template-rows:repeat(5,minmax(55px,1fr)); }
-  #catalog { grid-template-rows:repeat(4,minmax(67px,1fr)); }
-  #categories button { font-size:.8rem; padding:.08rem; }
-  .product-card { padding:.18rem; font-size:.95rem; }
+  #categories button { min-height:55px; font-size:.8rem; padding:.08rem; }
+  .product-card { min-height:67px; padding:.18rem; font-size:.95rem; }
   .product-info { gap:.08rem; }
   .product-art { width:34%; max-width:5.2rem; }
   #rule,.order-note,#reset-preview { font-size:.84rem; }
@@ -341,16 +354,15 @@
   .detail-back { top:.4rem; left:.4rem; }
   .detail-back button { min-height:39px; font-size:.87rem; padding:.3rem .55rem; }
   #categories button { font-size:clamp(.78rem,3.5vw,1.03rem); }
-  .product-card { font-size:clamp(.88rem,3.7vw,1.18rem); }
-  #catalog { grid-template-rows:repeat(4,minmax(76px,1fr)); }
+  #categories .product-art { height:clamp(1.7rem,5dvh,4.5rem); }
+  .product-card { min-height:76px; font-size:clamp(.88rem,3.7vw,1.18rem); }
   .product-art { width:32%; max-width:8.4dvh; }
   #all-balances { max-height:45dvh; overflow:auto; }
 }
 @media (max-height: 440px) {
   #categories .product-art { display:none; }
-  #categories { grid-template-rows:repeat(5,minmax(43px,1fr)); }
-  #catalog { grid-template-rows:repeat(4,minmax(71px,1fr)); }
-  .product-card { font-size:.87rem; }
+  #categories button { min-height:43px; }
+  .product-card { min-height:71px; font-size:.87rem; }
   .order-note { min-height:1.7rem; }
   #reset-preview { min-height:26px; padding:.1em; }
 }

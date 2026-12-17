@@ -23,6 +23,7 @@
         <span class="postcard-label">В квартиру<span aria-hidden="true">→</span></span>
       </a>
     </div>
+    <div id="home-status"></div>
     <footer><a class="organizers" href="/admin"><i aria-hidden="true"></i>Для организаторов</a></footer>
   </div>
 </main>
@@ -49,11 +50,11 @@
     <button type="button" id="show-current" class="map-control" hidden>К автобусу <span aria-hidden="true">⌖</span></button>
   </div>
   <dialog id="instructions" class="map-paper" aria-labelledby="help-title">
-    <h2 id="help-title">Как играть</h2>
+    <h2 id="help-title" tabindex="-1" autofocus>Как играть</h2>
     <p>Едем к Дяде Фёдору на Новый год! По пути нас ждут четыре города. Нажмите «Старт», чтобы забрать ёлку для общей квартиры.</p>
     <p>Ведущий двигает автобус. Нажимайте на флажки, читайте задания и передавайте ответы капитану. К пройденным остановкам можно вернуться.</p>
     <p>За задания команды получают снежинки. Через главное меню зайдите в квартиру, выберите украшение и попросите капитана передать заказ ведущему.</p>
-    <form method="dialog"><button class="map-control" autofocus>К карте</button></form>
+    <form method="dialog"><button class="map-control">К карте</button></form>
   </dialog>
   <dialog id="stop-dialog" aria-labelledby="stop-name">
     <div id="portrait" aria-hidden="true"></div>
@@ -79,8 +80,8 @@
         <div id="decor"></div>
       </div>
       <div id="room-zones" role="group" aria-label="Каталоги квартиры"></div>
-      <button id="television" class="room-object" type="button" aria-haspopup="dialog" hidden>
-        <span class="map-label">▶ Смотреть поздравление</span>
+      <button id="television" class="room-object" type="button" aria-haspopup="dialog" aria-label="Смотреть поздравление" hidden>
+        <span class="map-label">▶<span> Смотреть</span></span>
       </button>
     </div>
   </div>
