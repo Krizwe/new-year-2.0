@@ -1,4 +1,5 @@
 #catalog-dialog {
+  --shelf-width: clamp(14rem, 25vw, 21rem);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -20,9 +21,9 @@
 #room:has(#catalog-dialog[open][data-zone="table"]) .room-world { transform: scale(1.55); }
 .detail-stage {
   position: absolute;
-  left: 50%;
+  left: calc((100% - var(--shelf-width)) / 2);
   top: 50%;
-  width: max(100%, 139.12dvh);
+  width: max(100% - var(--shelf-width), 139.12dvh);
   aspect-ratio: 1170 / 841;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -53,27 +54,37 @@
 }
 .product-shelf {
   position: absolute;
-  left: 50%;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 2rem);
-  padding: .65rem .9rem .45rem;
+  inset: 0 0 0 auto;
+  width: var(--shelf-width);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  text-align: center;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) 1rem;
   color: #ffedc9;
   border: 2px solid #bd9b60;
-  outline: 1px solid #614c32;
   border-radius: .85rem;
   background: #234638 url("cover-grain.webp");
-  box-shadow: inset 0 0 0 3px #e6c88324, 0 4px 15px #28180c66;
+  outline: 1px solid #daba75;
+  outline-offset: -7px;
+  box-shadow: -4px 0 18px #28180c66;
 }
 .product-shelf h2 {
-  margin: 0 0 .45rem;
+  margin: auto 0 0;
+  padding: .6em 0;
   color: inherit;
-  font: 600 1.12rem/1.2 Georgia, serif;
+  font: 600 clamp(1.3rem, 2vw, 1.8rem)/1.15 Georgia, serif;
 }
-.product-shelf p { margin: .35rem 0 0; font-size: .83rem; text-align: center; }
+.product-shelf p {
+  margin: 1em .4em auto;
+  padding: .75em 0;
+  border-top: 1px solid #dbb568;
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  line-height: 1.2;
+}
 #catalog {
   display: flex;
+  flex-shrink: 0;
   gap: .5rem;
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -81,20 +92,20 @@
   scrollbar-width: thin;
 }
 .product-card {
-  flex: 0 0 auto; display: flex; align-items: center; gap: .5rem;
-  padding: .35rem .7rem .35rem .45rem;
+  flex: 0 0 100%; display: grid; justify-items: center; gap: .25em;
+  padding: .6em .2em;
   border: 2px solid #bc9959; border-radius: .55rem;
   background: #f4dfad url("cover-paper.webp");
-  color: #412e19; text-align: left;
-  font: 1rem/1.18 Georgia, serif;
+  color: #412e19; text-align: center;
+  font: clamp(1.22rem, 1.7vw, 1.6rem)/1.18 Georgia, serif;
 }
 .product-card:hover, .product-card[aria-pressed="true"] { border-color: #ffe7a2; box-shadow: inset 0 0 0 1px #966631; }
 .product-card:focus-visible { outline: 2px solid white; outline-offset: 1px; }
 .product-card:disabled { background: #f4dfad url("cover-paper.webp"); color: #412e19; }
-.product-info { display: grid; gap: .1rem; }
+.product-info { display: grid; gap: .24em; }
 .product-price { color: #265166; }
-.product-status { font-size: .76rem; }
-.product-art { width: 52px; height: 52px; font-size: 2.1rem; }
+.product-status { font-size: .8em; }
+.product-art { width: min(80%, 19dvh); aspect-ratio: 1; font-size: 2.1rem; }
 .detail-item {
   position: absolute; left: 51%; top: 52%; width: 12%; aspect-ratio: 1;
   transform: translate(-50%, -75%); font-size: 3rem;
@@ -106,10 +117,15 @@
   background: url("mandarins.webp") center / contain no-repeat;
 }
 .decoration[data-item="mandarins"] { width: 6%; aspect-ratio: 1; }
-@media (max-height: 460px) {
-  .product-shelf { bottom: .45rem; padding: .35rem .65rem; }
-  .product-art { width: 38px; height: 38px; }
-  .product-shelf h2 { font-size: 1rem; margin-bottom: .15rem; }
+@media (max-width: 640px), (max-height: 460px) {
+  #catalog-dialog { --shelf-width: clamp(8.75rem, 40vw, 12rem); }
+  .product-shelf { padding: .6rem; }
+  .product-shelf h2 { font-size: clamp(.92rem, 4vw, 1.1rem); padding: .35em 0; }
+  .product-shelf p { margin-top: .5em; padding: .5em 0; font-size: .9rem; }
+  .product-card { font-size: 1rem; padding: .4em 0; }
+  .detail-back { left: .5rem; }
+  .detail-back button { padding-inline: .6rem; font-size: 1rem; }
+  .detail-item { width: min(16%, 40vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .room-world { transition: none; }

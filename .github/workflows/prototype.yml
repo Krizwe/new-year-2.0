@@ -24,7 +24,8 @@ jobs:
         run: |
           curl --fail --silent http://localhost:3000/api/health | jq -e '.database == "ok"'
           curl --fail --silent http://localhost:3000/api/state | jq -e '
-            .current == 0 and (.route | length) == 3 and
+            .current == 0 and (.route | length) == 6 and .treeReceived == false and
+            all(.route[1:][]; (has("task") or has("dialogue")) | not) and
             (.teams | length) == 4 and all(.teams[]; .balance == 0) and
             .purchased == [] and .finale == {}'
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:3000/admin)" = 303
