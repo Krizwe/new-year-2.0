@@ -69,6 +69,7 @@ test('Меню, правила, примерка и финал на неболь
       assert.ok(await page.locator('.postcard-label').evaluateAll(labels =>
         labels.every(label => label.getBoundingClientRect().bottom <= window.innerHeight)));
       await page.locator('a[href="#map"]').click();
+      await page.locator('#map').waitFor();
       const help = page.locator('#instructions');
       if (!await help.isVisible()) await page.locator('#help').click();
       assert.equal(await help.evaluate(el => el.scrollTop),0);
@@ -95,6 +96,8 @@ test('Меню, правила, примерка и финал на неболь
         await page.locator(selector).click({trial:true});
       }
     }
+    // Stop polling while the test's state route is still installed.
+    await page.goto('about:blank');
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));
@@ -167,7 +170,10 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal((await granted).status(),200);
     await other.request.post('/api/start',{data:{}});
     await guest.getByRole('dialog',{name:'Старт',exact:true}).waitFor();
-    await guest.getByRole('button',{name:'Закрыть',exact:true}).click();
+    assert.equal(await guest.locator('#stop-dialog').getAttribute('data-scene'),'start');
+    await guest.locator('#next-line').click();
+    await waitText(guest,'#dialogue',config.route[0].dialogue[1]);
+    await guest.locator('#stop-dialog .quiet').click();
     const initial = await state();
     assert.equal(initial.treeReceived,true);
     assert.equal(initial.version,beforeStart.version+1);
@@ -323,7 +329,11 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await city('К заданию').click();
     await waitText(guest,'.story-task','Прошедшее задание');
     assert.equal(await guest.locator('.story-task a').getAttribute('href'),config.route[2].task.url);
-    await city('К текущей остановке').click();
+    assert.equal(await city('К текущей остановке').count(),0);
+    await guest.locator('#stop-dialog .quiet').click();
+    assert.equal(await guest.locator('.map-marker:focus').count(),1);
+    await guest.locator('#show-current').click();
+    await city('Ну, погоди!').click();
     await checkScene('skater','Волк');
     await guest.locator('#stop-dialog .quiet').click();
     assert.equal(await guest.locator('.map-marker:focus').count(),1);

@@ -120,7 +120,6 @@ function renderStory() {
   const stop = routeState.route[reading];
   const past = reading < routeState.current;
   const task = line === stop.dialogue.length;
-  byId('return-current').hidden = !past;
   byId('next-line').hidden = task || (!stop.task && line === stop.dialogue.length-1);
   byId('next-line').textContent = line === stop.dialogue.length-1 ? 'К заданию' : 'Далее';
   if (!task) {
@@ -148,10 +147,11 @@ function openStop(index) {
   byId('map-wallet').open = false;
   const speaker = citySpeakers.get(stop.portrait);
   const dialog = byId('stop-dialog');
-  if (speaker) dialog.dataset.scene = stop.portrait;
+  if (index === 0) dialog.dataset.scene = 'start';
+  else if (speaker) dialog.dataset.scene = stop.portrait;
   else delete dialog.dataset.scene;
   byId('stop-name').textContent = speaker || stop.name;
-  dialog.querySelector('.quiet').textContent = speaker ? '← К карте' : 'Закрыть';
+  dialog.querySelector('.quiet').textContent = dialog.dataset.scene ? '← К карте' : 'Закрыть';
   byId('portrait').dataset.guide = stop.portrait || 'bus';
   byId('start-error').hidden = true;
   renderStory();
@@ -167,7 +167,6 @@ byId('next-line').onclick = () => {
   renderStory();
   if (byId('next-line').hidden) byId('stop-dialog').querySelector('a, .quiet').focus();
 };
-byId('return-current').onclick = () => { parkBus(); openStop(routeState.current); };
 byId('show-current').onclick = parkBus;
 new ResizeObserver(centerOnCurrent).observe(byId('map-viewport'));
 for (const viewport of [byId('map-viewport'),byId('room-viewport')]) {
@@ -221,7 +220,6 @@ function renderRoute(state, continuous) {
     }
   }
   if (byId('stop-dialog').open) {
-    byId('return-current').hidden = reading === state.current;
     const taskHeading = byId('dialogue').querySelector('h3');
     if (taskHeading && reading < state.current) taskHeading.textContent = 'Прошедшее задание';
   }

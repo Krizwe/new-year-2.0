@@ -61,7 +61,7 @@ export function createApp(config: GameConfig) {
     'table-detail','tree-detail','window-detail','tv-detail','tv-classic','tv-covers',
     'feast','ornaments','keepsakes','linen','curtains','tulle','winter-trim',
     'mandarins','fir','squirrel','hare','bear','owl','nutcracker','nutcracker-town',
-    'queen','palace','cub','arctic','skater','rink']) {
+    'queen','palace','cub','arctic','skater','rink','bus-stop','bus-stop-portrait']) {
     asset('/public/' + name + '.webp',new URL('./public/' + name + '.webp',import.meta.url),'image/webp');
   }
   for (const image of Object.values(config.images)) asset('/media/' + image,join(mediaDir,image),'image/webp');
