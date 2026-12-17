@@ -1,0 +1,119 @@
+#stop-dialog.nutcracker[open] {
+  --edge: clamp(.7rem, 3.5vmin, 2.5rem);
+  display: flex;
+  align-items: end;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #486887 url("nutcracker-town.webp") 65% center / cover no-repeat;
+  color: #422906;
+  font: clamp(1.15rem, 1.85vw, 1.85rem)/1.32 "Times New Roman", Georgia, serif;
+}
+.nutcracker #portrait {
+  position: absolute;
+  z-index: 1;
+  top: 6%;
+  right: -1%;
+  width: min(74dvh, 45vw);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  margin: 0;
+  background: url("nutcracker.webp") center / contain no-repeat;
+  transform: scaleX(-1);
+  filter: drop-shadow(4px 7px 7px #21140859);
+  pointer-events: none;
+}
+.nutcracker section {
+  position: relative;
+  width: 59%;
+  margin: 0 0 max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  max-height: calc(100dvh - 4.5rem - var(--edge));
+  overflow: auto;
+  padding: clamp(.9rem, 2.4dvh, 2rem) clamp(1.2rem, 2.3vw, 2.6rem);
+  background: #f9dfad url("cover-paper.webp") repeat;
+  border: clamp(3px, .32vw, 6px) solid #c79b56;
+  border-radius: clamp(1.15rem, 1.8vw, 2rem);
+  box-shadow: 0 0 0 1px #4d351e, inset 0 0 0 1px #76592f,
+              inset 0 0 0 3px #f5d899, 0 5px 12px #0b201d80;
+}
+#stop-dialog.nutcracker h2 {
+  display: flex;
+  align-items: center;
+  color: #183329;
+  font-family: inherit;
+  font-size: 1.4em;
+}
+.nutcracker h2::after {
+  content: "";
+  margin-left: .55em;
+  height: 1px;
+  flex: 1;
+  background: #b48b4e;
+}
+.nutcracker #dialogue {
+  min-height: 2.65em;
+  margin: .5em 0 .6em;
+  text-wrap: pretty;
+}
+.nutcracker .story-task { padding: 0; background: none; }
+.nutcracker .story-task h3, .nutcracker .story-task a { color: #183329; }
+.nutcracker .story-actions { justify-content: end; }
+.nutcracker .story-actions form {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  left: max(1.3rem, env(safe-area-inset-left));
+}
+.nutcracker .story-actions button {
+  padding: .45em 1.1em;
+  border: 2px solid #b8995e;
+  border-radius: .6rem;
+  background: #183329 url("cover-grain.webp") repeat;
+  color: #ffedc8;
+  box-shadow: inset 0 0 0 1px #f8dd9c44, 0 2px 5px #202d2b55;
+  font: 600 clamp(1rem, 1.4vw, 1.35rem)/1.2 Georgia, serif;
+}
+.nutcracker #next-line::after {
+  content: "";
+  display: inline-block;
+  width: .36em;
+  height: .36em;
+  margin: 0 0 .08em .48em;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.nutcracker .story-actions button:hover { border-color: #ffe0a2; }
+.nutcracker .story-actions button:focus-visible { outline-color: #8b4e12; }
+.nutcracker .story-actions .quiet:focus-visible { outline-color: #fff8df; }
+@media (max-aspect-ratio: 6/5) {
+  #stop-dialog.nutcracker[open] { background-position: 82% center; }
+  .nutcracker #portrait {
+    z-index: auto;
+    width: min(59dvh, 112vw);
+    right: -12%;
+    top: 9%;
+  }
+  .nutcracker section {
+    width: 100%;
+    margin-inline: var(--edge);
+    padding-inline: 4.5vw;
+  }
+}
+@media (max-height: 520px) {
+  #stop-dialog.nutcracker[open] { font-size: 1rem; }
+  .nutcracker section { padding-block: .7rem; padding-left: 3vw; }
+  .nutcracker #dialogue { margin: .3em 0; }
+  .nutcracker .story-actions { gap: .3rem; }
+  .nutcracker .story-actions button { font-size: .94rem; padding-inline: .7em; }
+  .nutcracker #return-current { flex: initial; order: 0; }
+  .nutcracker .story-actions form { top: .6rem; left: .7rem; }
+}
