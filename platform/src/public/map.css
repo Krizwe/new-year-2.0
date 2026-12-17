@@ -182,7 +182,6 @@
   #stop-dialog h2 { font-size: 1.35rem; }
   .story-actions { clear: both; }
   .story-actions button { padding: .45rem; font-size: .94rem; }
-  #return-current { order: 1; flex: 1 0 100%; }
 }
 .apartment { background: #805632; }
 .room-world { container-type: inline-size; }
