@@ -47,8 +47,8 @@ function drive(from,to) {
     const part = (distance-distances[i-1]) / (distances[i]-distances[i-1]);
     const [x,y] = path[i].map((end,k) => path[i-1][k] + part*(end-path[i-1][k]));
     // Leave the flag, follow the painted road, then park beside the next flag.
-    const offset = 50 + 58 * Math.max(0,1 - 5 * Math.min(t,1-t));
-    byId('bus').style.transform = 'translate(-' + offset + '%, -75%)';
+    const parked = Math.max(0,1 - 5 * Math.min(t,1-t));
+    byId('bus').style.transform = `translate(-${50+60*parked}%, calc(-${50+50*parked}% - ${6*parked}px))`;
     byId('bus').style.left = x + '%';
     byId('bus').style.top = y + '%';
     centerMap({x,y});
@@ -68,6 +68,9 @@ function navigate(event) {
   const room = location.hash === '#room';
   const map = location.hash === '#map';
   const home = !room && !map;
+  // The postcard shows the same installed scene as the apartment, without the controls.
+  const sceneHost = home ? byId('room-preview') : byId('room-zones').parentElement;
+  sceneHost.prepend(byId('room-scene'));
   byId('home').hidden = !home;
   byId('room').hidden = !room;
   byId('map').hidden = !map;
@@ -126,16 +129,20 @@ function renderStory() {
   }
   byId('dialogue').replaceChildren(card);
 }
+const citySpeakers = new Map([
+  ['queen','Снежная королева'], ['cub','Умка'], ['skater','Волк'], ['nutcracker','Щелкунчик']
+]);
 function openStop(index) {
   reading = index;
   line = 0;
   const stop = routeState.route[index];
   byId('map-wallet').open = false;
-  const scene = stop.portrait === 'nutcracker';
+  const speaker = citySpeakers.get(stop.portrait);
   const dialog = byId('stop-dialog');
-  dialog.classList.toggle('nutcracker',scene);
-  byId('stop-name').textContent = scene ? 'Щелкунчик' : stop.name;
-  dialog.querySelector('.quiet').textContent = scene ? '← К карте' : 'Закрыть';
+  if (speaker) dialog.dataset.scene = stop.portrait;
+  else delete dialog.dataset.scene;
+  byId('stop-name').textContent = speaker || stop.name;
+  dialog.querySelector('.quiet').textContent = speaker ? '← К карте' : 'Закрыть';
   byId('portrait').dataset.guide = stop.portrait || 'bus';
   byId('start-error').hidden = true;
   renderStory();
@@ -180,9 +187,10 @@ function renderRoute(state, continuous) {
     marker.style.left = point.x + '%';
     marker.style.top = point.y + '%';
     marker.disabled = index > state.current;
+    marker.dataset.stop = point.id;
     if (index === state.current) marker.setAttribute('aria-current','step');
     const flag = element('span',undefined,'map-flag');
-    flag.dataset.number = String(index + 1);
+    flag.dataset.number = index === 0 ? '❄' : index === state.route.length-1 ? '★' : String(index);
     flag.setAttribute('aria-hidden','true');
     const label = element('span',point.name,'map-label');
     if (index === state.current) label.id = 'current';

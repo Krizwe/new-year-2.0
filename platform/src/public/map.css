@@ -27,7 +27,7 @@
   width: max(100%, 177.778dvh);
   aspect-ratio: 16 / 9;
 }
-#map .map-world { min-width: 1100px; }
+#map .map-world { min-width: 1100px; container-type: inline-size; }
 #map-img, #room-img {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   user-select: none; -webkit-user-drag: none;
@@ -74,6 +74,18 @@
   background: transparent; color: #fff8d9;
 }
 .map-marker:disabled { background: transparent; color: #eee5d3; opacity: 1; }
+/* Extend the flag button over its illustration, measured against the 16:9 world. */
+.map-marker[data-stop="start"]:enabled::before,
+.map-marker[data-stop^="town"]:enabled::before {
+  content: ""; position: absolute; bottom: calc(100% - 48px);
+  left: 50%; transform: translateX(-50%);
+  width: 24cqw; height: 11cqw; border-radius: 50% 50% 15% 15%;
+}
+.map-marker[data-stop="start"]:enabled::before {
+  left: calc(50% - .8cqw); width: 11cqw; height: 8.5cqw; border-radius: 12%;
+}
+.map-marker[data-stop="town"]:enabled::before { left: calc(50% - 2cqw); height: 14cqw; }
+.map-marker[data-stop="town-3"]:enabled::before { width: 27cqw; }
 .map-flag {
   position: relative; display: block; width: 4px; height: 48px;
   background: linear-gradient(to right,#584321,#d5b567,#634b2a);
@@ -99,7 +111,7 @@
 .map-marker[aria-current] .map-label { color: #fff2ce; background: #214837; border-color: #c19d55; }
 .map-marker:hover:enabled .map-label { outline: 2px solid #f9dd9d; }
 #bus {
-  position: absolute; transform: translate(-108%, -75%);
+  position: absolute; transform: translate(-110%, calc(-100% - 6px));
   width: clamp(48px,5.7vw,90px); height: auto; pointer-events: none;
   filter: drop-shadow(0 2px 1px #443b2399);
 }
@@ -139,9 +151,22 @@
 .story-actions form { margin-right: auto; }
 .story-actions button { min-height: 44px; padding: .5rem .8rem; font-size: 1rem; }
 .story-actions .quiet { background: white; color: var(--pine); }
+#room-preview {
+  position: relative; display: block; overflow: hidden;
+  aspect-ratio: 710 / 460; background: #805632;
+}
+#room-scene { position: absolute; inset: 0; pointer-events: none; }
+#room-preview #room-scene {
+  /* Center the 16:9 artwork inside the narrower postcard. */
+  left: 50%; width: auto; height: 100%; right: auto;
+  aspect-ratio: 16 / 9; transform: translateX(-50%);
+}
 #room-tree {
   position: absolute; bottom: 18%; left: 8%; height: 70%;
   filter: drop-shadow(-5px 6px 4px #48230670); pointer-events: none;
+}
+.room-world:has(.room-object[data-zone="tree"]:is(:hover,:focus-visible)) #room-tree {
+  filter: drop-shadow(0 0 1px #fff8d9) drop-shadow(0 0 3px #fff0b3) drop-shadow(0 0 8px #ffdc83);
 }
 @media (max-width: 640px) {
   #help { margin: 0; min-width: 44px; }
@@ -170,7 +195,7 @@
 .room-object[data-zone="table"] {
   left: 53.5%; top: 71.3%; width: 48%; height: 15%; border-radius: 50%;
 }
-.room-object:hover, .room-object:focus-visible {
+.room-object:not([data-zone="tree"]):is(:hover,:focus-visible) {
   box-shadow: inset 0 0 14px #fff9de9c, 0 0 8px 2px #fff4caa3;
 }
 #television {

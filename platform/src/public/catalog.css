@@ -38,9 +38,22 @@
   animation: closer .32s ease-out;
 }
 [data-zone="tv"] .detail-stage { width: min(100cqw, 99cqh); height: min(100cqh,109cqw); }
+[data-zone="tree"] .detail-stage {
+  height: min(100cqh,104cqw);
+  container-type: size;
+  --tree-top: -7%;
+}
+[data-zone="tree"] .detail-stage:has([data-item^="top-"]) { --tree-top: -2%; }
+/* The fir and its decorations share a frame sized by height. Curtains stay on the wall. */
+[data-zone="tree"] .detail-stage::before,
+[data-zone="tree"] #detail-decor .detail-item {
+  position: absolute; inset: var(--tree-top) auto 0 50%;
+  width: min(174cqh,170cqw); transform: translateX(-50%);
+}
 [data-zone="tree"] .detail-stage::before {
-  content: ""; position: absolute; inset: 11% 36% 4%;
-  background: url("fir.webp") center / 100% 100% no-repeat;
+  content: "";
+  /* The fir occupies the middle 28% of the frame, 11% from the top. */
+  background: url("fir.webp") center 73.333% / 28% 85% no-repeat;
   filter: drop-shadow(-6px 7px 6px #51200f66);
 }
 @keyframes closer { from { opacity: .25; transform: scale(.88); } }
@@ -126,39 +139,59 @@
   background-size:400% 400%; background-repeat:no-repeat; background-position:inherit;
 }
 .sprite.feast::after { background-image:url("feast.webp"); }
-.sprite.keepsakes::after { background-image:url("keepsakes.webp"); }
+.sprite.keepsakes::after, :has(> [data-item="screen-2"]) > .linen-tv:not(.product-art)::after { background-image:url("keepsakes.webp"); }
 .sprite.ornaments::after { background-image:url("ornaments.webp"); }
-/* Cast shadows fall away from the lamp. The small, darker ellipse touches the base. */
-.standing .sprite { isolation:isolate; }
+/* Separate the small contact shadow from the softer shadow cast on the surface. */
+.standing .sprite {
+  transform:translate(-50%,calc(-1 * var(--foot)));
+  filter:none;
+}
 .standing .sprite::before {
-  content:""; position:absolute; inset:78% 2% -4%; z-index:-1;
-  background:radial-gradient(ellipse,#42180785, #5e270e52 40%,transparent 71%);
-  transform:translateX(4%);
+  content:""; position:absolute; top:var(--foot); left:50%;
+  width:145%; height:30%; transform:translate(-50%,-58%);
+  background:
+    radial-gradient(ellipse calc(var(--spread) * .44) 24% at 50% 52%,#250f04ed,#3f1908a8 55%,transparent),
+    radial-gradient(ellipse 43% 48% at calc(50% + var(--cast)) 48%,#441e0ac9,#41160354 60%,transparent);
+  mix-blend-mode:multiply;
 }
-.standing .feast::before { inset:75% 3% 0; }
-[data-item^="drink"] .feast::before { inset:88% 25% -3%; }
-[data-item="drink-4"] .feast::before { inset:84% 13% -3%; }
-.settings .sprite::before {
-  content:""; position:absolute; inset:48% -4% 20%;
-  background:radial-gradient(ellipse,#64300e6b,transparent 70%); z-index:-1;
+.standing .sprite::after {
+  filter:saturate(.9) sepia(.09) drop-shadow(1.5px 3px 2.5px #38160570);
 }
-.standing .sprite,.settings .sprite {
-  filter:saturate(.89) sepia(.08) blur(.28px) drop-shadow(1px 2px 1.7px #4e220d59);
+.room-layer .standing .sprite::after {
+  filter:saturate(.9) sepia(.09) drop-shadow(1px 1.5px 1.3px #38160577);
 }
-.room-layer .standing .sprite,.room-layer .settings .sprite {
-  filter:saturate(.88) sepia(.09) blur(.25px) drop-shadow(.5px 1px 1px #4e220d6b);
+/* Exclude the pale reflections baked into the atlas below the actual dishes. */
+[data-item="food-1"] .feast::after { clip-path:polygon(0 0,100% 0,100% 80%,70% 80%,68% 86%,53% 88%,39% 87%,31% 85%,30% 80%,0 80%); }
+[data-item="food-2"] .feast::after { clip-path:polygon(0 0,100% 0,100% 76%,76% 82%,60% 86%,40% 86%,18% 81%,0 74%); }
+[data-item="food-3"] .feast::after,[data-item="food-4"] .feast::after {
+  clip-path:polygon(0 0,100% 0,100% 71%,82% 76%,68% 81%,36% 81%,18% 78%,0 73%);
 }
+[data-item^="drink-"] .feast::after { clip-path:polygon(0 0,100% 0,100% 89%,66% 89%,65% 96%,58% 98%,43% 98%,34% 96%,33% 89%,0 89%); }
+[data-item="drink-4"] .feast::after { clip-path:polygon(0 0,100% 0,100% 88%,68% 89%,65% 94%,54% 96%,39% 96%,29% 94%,28% 89%,0 88%); }
+[data-item^="china-"] .feast::after { clip-path:polygon(0 0,100% 0,100% 56%,80% 57%,76% 61%,65% 63%,35% 63%,24% 61%,20% 57%,0 56%); }
+:is([data-item="mandarins"],[data-item="fruit-4"]) .feast::after { clip-path:polygon(0 0,100% 0,100% 84%,72% 84%,67% 89%,35% 89%,32% 87%,31% 84%,0 84%); }
+[data-item="fruit-2"] .feast::after { clip-path:polygon(0 0,100% 0,100% 78%,73% 85%,58% 87%,40% 87%,25% 85%,0 78%); }
+[data-item="fruit-3"] .feast::after { clip-path:ellipse(48% 46% at 50% 49%); }
 .trim {
   position:absolute; display:block; background:url("winter-trim.webp") no-repeat;
 }
-.trim-0 { clip-path:polygon(0 0,100% 0,100% 80%,75% 100%,25% 100%,0 80%); }
-.trim-1,.trim-2 {
-  clip-path:polygon(0 0,12% 0,35% 30%,65% 30%,88% 0,100% 0,100% 80%,75% 100%,25% 100%,0 80%);
-}
-.trim-3 { clip-path:polygon(0 0,15% 0,35% 16%,65% 16%,85% 0,100% 0,100% 100%,0 100%); }
+.trim-0 { clip-path:polygon(0 0,100% 0,100% 78%,87% 78%,75% 100%,25% 100%,13% 78%,0 78%); }
+.trim-1 { clip-path:polygon(0 0,12% 0,25% 29%,75% 29%,88% 0,100% 0,100% 78%,86% 78%,65% 100%,35% 100%,14% 78%,0 78%); }
+.trim-2 { clip-path:polygon(0 0,10% 0,32% 30%,68% 30%,90% 0,100% 0,100% 76%,76% 76%,61% 100%,39% 100%,24% 76%,0 76%); }
+.trim-3 { clip-path:polygon(0 0,13% 0,32% 22%,68% 22%,87% 0,100% 0,100% 100%,0 100%); }
 .trim-6 { clip-path:polygon(0 0,100% 0,80% 100%,0 100%); }
 .trim-7 { clip-path:polygon(0 55%,32% 20%,43% 21%,49% 0,70% 0,100% 83%,100% 100%,0 100%); }
 .trim-8 { clip-path:polygon(0 0,100% 0,100% 100%,6% 100%,0 70%); }
+/* Brass tacks sit inside the painted loops, relative to each strip of the atlas. */
+.garland:not(.product-art) .trim::before,
+.garland:not(.product-art) .trim::after {
+  content:""; position:absolute; top:10%; width:2.1%; aspect-ratio:1;
+  border-radius:50%; transform:translateY(-50%);
+  background:radial-gradient(circle at 34% 30%,#ffedaa 4%,#dba251 26%,#9c5621 58%,#4c290f 72%);
+  box-shadow:0 1px 2px #321508bd;
+}
+.garland .trim::before { left:1.6%; }
+.garland .trim::after { right:1.6%; }
 .garland { z-index:4; filter:sepia(.12) drop-shadow(1px 3px 2px #38100a77); }
 .room-layer .garland { filter:sepia(.12) drop-shadow(.5px 1px 1px #38100a88); }
 /* The curtain layer covers the glass. Only the wooden frame needs masking. */
@@ -195,17 +228,33 @@
 .linen-table .linen:last-child { inset:67.6% -8.6% 6% -7.3%; }
 .product-art.linen-table .linen:first-child { inset:30% 0 56%; }
 .product-art.linen-table .linen:last-child { inset:44% 0 32%; }
+/* The cabinet is empty in both backgrounds. Only one TV is ever drawn. */
+:is(.room-layer[data-zone="tv"],[data-zone="tv"] #detail-decor):not(:has(.replacement-tv))::before {
+  content:""; position:absolute; inset:43.8% 20.8% 19.6% 19.6%;
+  background:url("tv-classic.webp") center / 100% 100% no-repeat;
+  filter:drop-shadow(3px 3px 2px #38150977) drop-shadow(8px 4px 6px #4b200d44);
+}
+.replacement-tv .sprite {
+  height:45%; aspect-ratio:auto;
+  filter:drop-shadow(3px 3px 2px #38150977) drop-shadow(8px 4px 6px #4b200d44);
+}
 .linen-tv { z-index:2; }
-.linen-tv .linen {
-  inset:45.1% 23.7% 47.3% 22.4%;
-  filter:sepia(.16) brightness(.93) drop-shadow(0 2px 1.5px #30150b78);
+.tv-cover {
+  position:absolute; inset:45.5% 21.6% 47.6% 20.4%;
+  background:url("tv-covers.webp") no-repeat;
+  filter:sepia(.12) brightness(.93) drop-shadow(0 2px 1.5px #30150b78);
 }
-.linen-tv:not(.product-art) .linen::after {
-  content:""; position:absolute; inset:4% 2% 18%; border-radius:9%;
-  background:linear-gradient(90deg,#4a1c002b,transparent 5% 95%,#4a1c003d),
-    linear-gradient(#ffe19442 6%,transparent 29%,#6a300813 55%,transparent 70%);
+.replacement-tv ~ .linen-tv .tv-cover { inset:45.5% 22.4% 47.6% 20.4%; }
+[data-item="screen-1"] ~ .linen-tv .tv-cover { inset:45.5% 22.8% 47.3% 20.8%; }
+[data-item="screen-3"] ~ .linen-tv .tv-cover { inset:45.6% 22.2% 47.5% 20.3%; }
+[data-item="screen-4"] ~ .linen-tv .tv-cover { inset:45.6% 22.6% 47.5% 20.6%; }
+/* The gold fan on the front of the Record sits in front of the fabric. */
+:has(> [data-item="screen-2"]) > .linen-tv:not(.product-art)::after {
+  content:""; position:absolute; inset:37.5% 21% 17.5% 19%;
+  background-position:33.333% 0; background-size:400% 400%; background-repeat:no-repeat;
+  clip-path:polygon(38% 19.8%,43% 15.6%,50% 13.6%,56% 15.6%,61% 19.8%,55% 25.7%,44% 25.7%);
 }
-.product-art.linen-tv .linen { inset:36% 0; }
+.product-art.linen-tv .tv-cover { inset:38% 0; }
 .drapes:not(.product-art) { position:absolute; inset:0; z-index:3; pointer-events:none; }
 #detail-decor { overflow:hidden; }
 .detail-item[data-item^="stand"],.decoration[data-item^="stand"] { z-index:3; }
@@ -238,22 +287,18 @@
 }
 .product-art.drapes::before { left:10%; }
 .product-art.drapes::after { right:10%; }
-.detail-item[data-item="gifts-1"] .sprite { margin-left:6%; }
-.detail-item[data-item="gifts-2"] .sprite { margin-left:-6%; }
-.room-layer [data-item="gifts-1"] .sprite { margin-left:10%; }
-.room-layer .feast { transform:translate(-50%,-50%) scale(.88); }
-.room-layer .settings .sprite { margin-top:-1%; transform:translate(-50%,-50%) scale(.85,.68); }
-.room-layer [data-item^="fruit"] .feast,.room-layer [data-item="mandarins"] .feast { margin-top:-1.1%; }
 .detail-item[data-item="wall-4"] .sprite,.decoration[data-item="wall-4"] .sprite { margin-top:5%; }
-.room-layer [data-item="gifts-2"] .sprite { margin-left:-10%; }
-.room-layer [data-item^="gifts"] .sprite { transform:translate(-50%,-50%) scale(.64); }
-.room-layer [data-item="gifts-3"] .sprite { margin-left:2%; }
-.room-layer [data-item="gifts-4"] .sprite { margin-left:-2%; }
 .product-art .twinkle,.product-art .burst,.product-art .ride,.product-art .fall { animation:none; }
-.replacement-tv .sprite { height:45%; aspect-ratio:auto; }
-.replacement-tv::before { content:""; position:absolute; inset:47% 25% 23% 24%; background:#442611; }
-.room-layer[data-zone="tree"] .sprite { width:auto; transform:translate(-50%,-50%) scale(.86); }
-.room-object[data-zone="tree"] { left:16.8%; top:46%; width:17%; height:69%; border-radius:50%; }
+.room-layer[data-zone="tree"] :not(.standing) > .sprite { transform:translate(-50%,-50%) scale(.86); }
+.room-object[data-zone="tree"] { left:16.8%; top:46%; width:17%; height:69%; border-radius:48% 48% 6% 6%; }
+.room-object[data-zone="tree"]:focus-visible { outline:none; }
+.room-object[data-zone="tree"]:focus-visible .map-label { outline:3px solid #183329; }
+#room-scene:has([data-item^="gifts-"]) ~ #room-zones [data-zone="tree"] .map-label { top:106%; }
+/* Keep the controls below the lowest installed strand. */
+#room-scene:has(.trim-3) ~ #room-zones [data-zone="tv"] .map-label { top:136%; }
+#room-scene:has(.trim-3) ~ #television { top:73%; }
+#room-scene:has(.trim-1,.trim-2) ~ #room-zones [data-zone="tv"] .map-label { top:176%; }
+#room-scene:has(.trim-1,.trim-2) ~ #television { top:calc(71% + 3.5rem); }
 .room-object[data-zone="window"] { left:50%; top:32%; width:32%; height:37%; }
 .room-object[data-zone="tv"] { left:83.7%; top:46%; width:18%; height:20%; }
 .room-object[data-zone="table"] .map-label { top:108%; transform:translate(-50%,-50%); }
@@ -261,7 +306,7 @@
 #television { left:83.5%; top:65%; width:18%; height:8%; }
 #television .map-label { top:50%; transform:translate(-50%,-50%); }
 .room-object::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; }
-.room-object:is(:hover,:focus-visible)::before {
+.room-object:not([data-zone="tree"]):is(:hover,:focus-visible)::before {
   box-shadow: inset 0 0 18px #fff9decc,0 0 12px 3px #fff7d7;
   animation: shimmer 1.6s infinite alternate ease-in-out;
 }
