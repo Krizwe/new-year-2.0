@@ -4,10 +4,10 @@ if (location.protocol === 'file:') {
   for (const link of document.querySelectorAll('a[href="/admin"]')) link.href = 'http://localhost:3000/admin';
 }
 let routeState;
-function centerOnCurrent() {
+let tripFrame;
+function centerMap(stop) {
   if (!routeState || byId('map').hidden) return;
   const viewport = byId('map-viewport');
-  const stop = routeState.route[routeState.current];
   const xs = routeState.route.map(point => viewport.scrollWidth * point.x / 100);
   const left = Math.min(...xs), right = Math.max(...xs);
   const centerX = right - left + 160 <= viewport.clientWidth
@@ -15,122 +15,388 @@ function centerOnCurrent() {
   viewport.scrollTo(centerX - viewport.clientWidth / 2,
     viewport.scrollHeight * stop.y / 100 - viewport.clientHeight / 2);
 }
+function centerOnCurrent() {
+  if (routeState) centerMap(routeState.route[routeState.current]);
+}
+function parkBus() {
+  cancelAnimationFrame(tripFrame);
+  if (!routeState) return;
+  const stop = routeState.route[routeState.current];
+  byId('bus').style.removeProperty('transform');
+  byId('bus').style.left = stop.x + '%';
+  byId('bus').style.top = stop.y + '%';
+  centerOnCurrent();
+}
+document.addEventListener('visibilitychange', parkBus);
+function drive(from,to) {
+  cancelAnimationFrame(tripFrame);
+  const path = [[from.x,from.y],...(to.via || []),[to.x,to.y]];
+  const distances = [0];
+  for (let i=1; i<path.length; i++) {
+    const dx = (path[i][0] - path[i-1][0]) * 16/9;
+    const dy = path[i][1] - path[i-1][1];
+    distances.push(distances[i-1] + Math.hypot(dx,dy));
+  }
+  const start = performance.now();
+  function frame(now) {
+    const t = Math.max(0,(now-start)/1800);
+    if (t >= 1) return parkBus();
+    const distance = distances.at(-1) * t*t*(3-2*t);
+    const i = distances.findIndex(d => d > distance);
+    if (i < 1) return parkBus();
+    const part = (distance-distances[i-1]) / (distances[i]-distances[i-1]);
+    const [x,y] = path[i].map((end,k) => path[i-1][k] + part*(end-path[i-1][k]));
+    // Leave the flag, follow the painted road, then park beside the next flag.
+    const parked = Math.max(0,1 - 5 * Math.min(t,1-t));
+    byId('bus').style.transform = `translate(-${50+60*parked}%, calc(-${50+50*parked}% - ${6*parked}px))`;
+    byId('bus').style.left = x + '%';
+    byId('bus').style.top = y + '%';
+    centerMap({x,y});
+    tripFrame = requestAnimationFrame(frame);
+  }
+  tripFrame = requestAnimationFrame(frame);
+}
+let instructionsSeen = false;
+function showInstructions() {
+  byId('map-wallet').open = false;
+  byId('instructions').showModal();
+  byId('instructions').scrollTop = 0;
+  instructionsSeen = true;
+  try { localStorage.setItem('ny-instructions','seen'); } catch {}
+}
+byId('help').onclick = showInstructions;
+function placeConnectionStatus() {
+  const host = document.querySelector('#catalog-dialog[open] .order-note, #stop-dialog[open] section')
+    || byId(document.querySelector('main:not([hidden])').id + '-status');
+  host.append(byId('connection'));
+}
+for (const dialog of [byId('catalog-dialog'),byId('stop-dialog')]) {
+  dialog.addEventListener('close',placeConnectionStatus);
+}
 function navigate(event) {
   const room = location.hash === '#room';
   const map = location.hash === '#map';
   const home = !room && !map;
+  // The postcard shows the same installed scene as the apartment, without the controls.
+  const sceneHost = home ? byId('room-preview') : byId('room-zones').parentElement;
+  sceneHost.prepend(byId('room-scene'));
   byId('home').hidden = !home;
-  byId('journey').hidden = !room;
+  byId('room').hidden = !room;
   byId('map').hidden = !map;
   byId('map-wallet').open = false;
-  if (byId('stop-dialog').open) byId('stop-dialog').close();
+  byId('room-wallet').open = false;
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   const prefix = map ? 'map-' : 'room-';
   byId(prefix + 'balances').append(byId('balances'));
   byId(prefix + 'call').append(byId('call'));
-  byId(prefix + 'status').append(byId('connection'));
-  if (map) centerOnCurrent();
+  placeConnectionStatus();
+  parkBus();
   if (event) {
     const section = home ? 'home' : room ? 'room' : 'map';
     byId(section).querySelector('h1').focus({preventScroll:true});
     window.scrollTo(0,0);
+  }
+  if (map) {
+    try { instructionsSeen ||= localStorage.getItem('ny-instructions') === 'seen'; } catch {}
+    if (!instructionsSeen) showInstructions();
   }
 }
 window.addEventListener('hashchange',navigate);
 navigate();
 
 let lastVideo;
-function openStop(stop) {
-  byId('map-wallet').open = false;
-  byId('stop-name').textContent = stop.name;
-  byId('dialogue').replaceChildren(...stop.dialogue.map(line => element('p',line)));
-  if (stop.task) {
-    byId('dialogue').append(element('h3','Задание'),element('p',stop.task.text));
-    if (stop.task.url) {
-      const link = element('a','Открыть задание'); link.href = stop.task.url;
-      byId('dialogue').append(link);
-    }
+let reading, line;
+async function collectTree() {
+  try {
+    const reply = await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:'{}',signal:AbortSignal.timeout(6000)});
+    if (!reply.ok) throw Error();
+    await refresh();
+  } catch {
+    byId('start-error').hidden = reading !== 0 || routeState.treeReceived;
   }
-  byId('stop-dialog').showModal();
 }
-byId('show-current').onclick = centerOnCurrent;
+function renderStory() {
+  const stop = routeState.route[reading];
+  const past = reading < routeState.current;
+  const task = line === stop.dialogue.length;
+  byId('next-line').hidden = task || (!stop.task && line === stop.dialogue.length-1);
+  byId('next-line').textContent = line === stop.dialogue.length-1 ? 'К заданию' : 'Далее';
+  if (!task) {
+    byId('dialogue').replaceChildren(element('p',stop.dialogue[line]));
+    return;
+  }
+  const card = element('div',undefined,'story-task');
+  card.append(element('h3',past ? 'Прошедшее задание' : 'Задание'),element('p',stop.task.text));
+  if (stop.task.url) {
+    const link = element('a','Открыть задание');
+    link.href = stop.task.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    card.append(link);
+  }
+  byId('dialogue').replaceChildren(card);
+}
+const citySpeakers = new Map([
+  ['queen','Снежная королева'], ['cub','Умка'], ['skater','Волк'], ['nutcracker','Щелкунчик']
+]);
+function openStop(index) {
+  reading = index;
+  line = 0;
+  const stop = routeState.route[index];
+  byId('map-wallet').open = false;
+  const speaker = citySpeakers.get(stop.portrait);
+  const dialog = byId('stop-dialog');
+  if (index === 0) dialog.dataset.scene = 'start';
+  else if (speaker) dialog.dataset.scene = stop.portrait;
+  else delete dialog.dataset.scene;
+  byId('stop-name').textContent = speaker || stop.name;
+  dialog.querySelector('.quiet').textContent = dialog.dataset.scene ? '← К карте' : 'Закрыть';
+  byId('portrait').dataset.guide = stop.portrait || 'bus';
+  byId('start-error').hidden = true;
+  renderStory();
+  if (!dialog.open) {
+    dialog.showModal();
+    placeConnectionStatus();
+  }
+  byId('next-line').focus();
+  if (!index && !routeState.treeReceived) void collectTree();
+}
+byId('next-line').onclick = () => {
+  line++;
+  renderStory();
+  if (byId('next-line').hidden) byId('stop-dialog').querySelector('a, .quiet').focus();
+};
+byId('show-current').onclick = parkBus;
 new ResizeObserver(centerOnCurrent).observe(byId('map-viewport'));
-const mapViewport = byId('map-viewport');
-let dragOrigin;
-mapViewport.addEventListener('pointerdown', event => {
-  if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
-  dragOrigin = {x: event.clientX, y: event.clientY, left: mapViewport.scrollLeft, top: mapViewport.scrollTop};
-  mapViewport.setPointerCapture(event.pointerId);
-});
-mapViewport.addEventListener('pointermove', event => {
-  if (dragOrigin) mapViewport.scrollTo(dragOrigin.left + dragOrigin.x - event.clientX,
-    dragOrigin.top + dragOrigin.y - event.clientY);
-});
-mapViewport.addEventListener('lostpointercapture', () => { dragOrigin = undefined; });
-function renderRoute(state) {
-  const moved = routeState?.current !== state.current;
+for (const viewport of [byId('map-viewport'),byId('room-viewport')]) {
+  let dragOrigin;
+  viewport.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+    dragOrigin = {x:event.clientX, y:event.clientY, left:viewport.scrollLeft, top:viewport.scrollTop};
+    viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (dragOrigin) viewport.scrollTo(dragOrigin.left + dragOrigin.x - event.clientX,
+      dragOrigin.top + dragOrigin.y - event.clientY);
+  });
+  viewport.addEventListener('lostpointercapture', () => { dragOrigin = undefined; });
+}
+function renderRoute(state, continuous) {
+  const previous = routeState?.current;
   routeState = state;
-  if (!moved) return;
+  if (state.treeReceived) byId('start-error').hidden = true;
+  if (previous === state.current) return;
   const stop = state.route[state.current];
   const bus = byId('bus');
-  bus.style.left = stop.x + '%';
-  bus.style.top = stop.y + '%';
   bus.alt = 'Автобус: ' + stop.name;
   bus.hidden = false;
   byId('show-current').hidden = false;
-  byId('stops').replaceChildren(...state.route.map((point,index) => {
+  const stops = byId('stops');
+  // Keep the opener in the DOM so a dialogue can return focus after the bus moves.
+  if (!stops.childElementCount) stops.append(...state.route.map((point,index) => {
     const marker = element('button',undefined,'map-marker');
     marker.type = 'button';
     marker.style.left = point.x + '%';
     marker.style.top = point.y + '%';
-    marker.disabled = index > state.current;
-    if (index === state.current) marker.setAttribute('aria-current','step');
+    marker.dataset.stop = point.id;
     const flag = element('span',undefined,'map-flag');
-    flag.dataset.number = String(index + 1);
+    flag.dataset.number = index === 0 ? '❄' : index === state.route.length-1 ? '★' : String(index);
     flag.setAttribute('aria-hidden','true');
     const label = element('span',point.name,'map-label');
-    if (index === state.current) label.id = 'current';
     marker.append(flag,label);
-    marker.onclick = () => openStop(point);
+    marker.onclick = () => openStop(index);
     return marker;
   }));
-  centerOnCurrent();
+  for (const [index,marker] of Array.from(stops.children).entries()) {
+    marker.disabled = index > state.current;
+    const label = marker.querySelector('.map-label');
+    if (index === state.current) {
+      marker.setAttribute('aria-current','step');
+      label.id = 'current';
+    } else {
+      marker.removeAttribute('aria-current');
+      label.removeAttribute('id');
+    }
+  }
+  if (byId('stop-dialog').open) {
+    const taskHeading = byId('dialogue').querySelector('h3');
+    if (taskHeading && reading < state.current) taskHeading.textContent = 'Прошедшее задание';
+  }
+  if (continuous && previous + 1 === state.current && !document.hidden && !byId('map').hidden &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches) drive(state.route[previous],stop);
+  else parkBus();
 }
-synchronize(state => {
+let selectedZone, category;
+const preview = new Map();
+const shelf = byId('catalog-dialog');
+
+function openCatalog(zone) {
+  selectedZone = zone.id;
+  preview.clear();
+  shelf.dataset.zone = zone.id;
+  byId('room-wallet').open = false;
+  byId('catalog-wallet').open = false;
+  byId('zone-name').textContent = zone.name;
+  const choices = routeState.items.filter(item => item.zone === zone.id);
+  const categories = [...new Set(choices.map(item => item.category))];
+  category = categories[0];
+  byId('categories').replaceChildren(...categories.map(name => {
+    const tab = element('button');
+    tab.type = 'button';
+    tab.dataset.name = name;
+    tab.append(itemArt(choices.find(item => item.category === name),'icon'),element('span',name));
+    tab.onclick = () => {
+      category = name;
+      byId('catalog').replaceChildren();
+      renderCatalog(routeState);
+      byId('catalog').scrollTop = 0;
+      tab.scrollIntoView({block:'nearest'});
+    };
+    return tab;
+  }));
+  byId('catalog').replaceChildren();
+  renderCatalog(routeState);
+  shelf.showModal();
+  placeConnectionStatus();
+  byId('categories').scrollTop = byId('catalog').scrollTop = 0;
+}
+function renderCatalog(state) {
+  const focused = document.activeElement;
+  const zone = state.zones.find(z => z.id === selectedZone);
+  const items = state.items.filter(i => i.zone === zone.id);
+  const bought = new Set(state.purchased);
+  const occupied = new Set(items.filter(i => bought.has(i.id)).map(i => i.slot));
+  for (const slot of occupied) preview.delete(slot);
+  const balance = state.teams.find(t => t.id === zone.team).balance;
+  byId('zone-balance').textContent = balance + ' ❄';
+  byId('all-balances').replaceChildren(...Array.from(byId('balances').children,li => li.cloneNode(true)));
+  const options = items.filter(i => i.category === category);
+  const single = options.length > 1 && options.every(i => i.slot === options[0].slot);
+  byId('rule').textContent = single ? 'Только один вариант' : 'Можно выбрать несколько';
+  for (const button of byId('categories').children) {
+    button.setAttribute('aria-pressed',String(button.dataset.name === category));
+  }
+  const catalog = byId('catalog');
+  for (const item of options) {
+    const owned = bought.has(item.id);
+    const locked = occupied.has(item.slot);
+    const chosen = preview.get(item.slot) === item.id;
+    let card = catalog.querySelector('[data-item="' + item.id + '"]');
+    if (!card) {
+      card = element('button',undefined,'product-card');
+      card.type = 'button';
+      card.dataset.item = item.id;
+      const info = element('span',undefined,'product-info');
+      info.append(element('strong',item.name),element('span',item.price + ' ❄','product-price'),
+        element('small',undefined,'product-status'));
+      card.append(itemArt(item,'icon'),info);
+      card.onclick = () => {
+        if (preview.get(item.slot) === item.id) preview.delete(item.slot);
+        else preview.set(item.slot,item.id);
+        renderCatalog(routeState);
+        card.scrollIntoView({block:'nearest'});
+      };
+      catalog.append(card);
+    }
+    card.disabled = locked;
+    card.setAttribute('aria-pressed',String(chosen || owned));
+    card.querySelector('.product-status').textContent = owned ? '✓ В квартире' : locked ? 'Место занято' :
+      chosen ? 'Убрать из просмотра' : 'Примерить';
+  }
+  const displayed = items.filter(i => bought.has(i.id) || preview.get(i.slot) === i.id);
+  const detail = byId('detail-decor');
+  detail.replaceChildren(...displayed.map(item=>itemArt(item,'detail-item')));
+  if (!detail.querySelector('.drapes')) {
+    // Other close-ups show the edge of the installed curtains, never a pending preview.
+    const installed = state.items.find(item => bought.has(item.id) && item.decoration.startsWith('curtains:'));
+    detail.append(installed ? itemArt(installed,'backdrop-curtain') : defaultCurtains());
+  }
+  byId('reset-preview').hidden = !preview.size;
+  if ((focused === byId('reset-preview') && focused.hidden) || (catalog.contains(focused) && focused.disabled)) {
+    byId('categories').querySelector('[aria-pressed="true"]').focus();
+  }
+}
+byId('reset-preview').onclick = () => { preview.clear(); renderCatalog(routeState); };
+
+function defaultCurtains() {
+  const curtains = element('span',undefined,'drapes tulle');
+  curtains.setAttribute('aria-hidden','true');
+  return curtains;
+}
+
+function renderRoom(state) {
+  byId('room-tree').hidden = !state.treeReceived;
+  byId('find-tree').hidden = !state.treeReceived;
+  const layers = [];
+  for (const zone of state.zones) {
+    if (zone.id === 'tree' && !state.treeReceived) continue;
+    const layer = element('div',undefined,'room-layer');
+    layer.dataset.zone = zone.id;
+    for (const item of state.items.filter(i => i.zone === zone.id && state.purchased.includes(i.id))) {
+      layer.append(itemArt(item,'decoration'));
+    }
+    if (zone.id === 'window' && !layer.querySelector('.drapes')) layer.append(defaultCurtains());
+    layers.push(layer);
+    let button = byId('room-zones').querySelector('[data-zone="' + zone.id + '"]');
+    if (!button) {
+      button = element('button',undefined,'room-object');
+      button.type = 'button';
+      button.dataset.zone = zone.id;
+      button.setAttribute('aria-haspopup','dialog');
+      button.append(element('span',zone.name,'map-label'));
+      button.onclick = () => openCatalog(zone);
+      byId('room-zones').append(button);
+    }
+  }
+  byId('decor').replaceChildren(...layers);
+  if (shelf.open) renderCatalog(state);
+  if (state.finale.video !== lastVideo) {
+    if (byId('video-dialog').open) byId('video-dialog').close();
+    lastVideo = state.finale.video;
+    byId('television').hidden = !lastVideo;
+  }
+}
+byId('television').onclick = () => {
+  if (!lastVideo) return;
+  byId('room-wallet').open = false;
+  const video = element('video');
+  video.controls = true;
+  video.playsInline = true;
+  video.src = lastVideo;
+  byId('player').replaceChildren(video);
+  byId('video-dialog').showModal();
+  void video.play().catch(() => {});
+};
+byId('video-dialog').addEventListener('close',() => {
+  byId('player').querySelector('video')?.pause();
+  byId('player').replaceChildren();
+});
+byId('find-tv').hidden = false;
+byId('find-tv').onclick = () => {
+  const target = lastVideo ? byId('television') : byId('room-zones').querySelector('[data-zone="tv"]');
+  target?.scrollIntoView({block:'center',inline:'center'});
+  target?.focus({preventScroll:true});
+};
+byId('find-tree').onclick = () => byId('room-tree').scrollIntoView({block:'center',inline:'center'});
+const roomViewport = byId('room-viewport');
+new ResizeObserver(() => {
+  roomViewport.scrollTo(roomViewport.scrollWidth * .535 - roomViewport.clientWidth / 2,
+    (roomViewport.scrollHeight - roomViewport.clientHeight) / 2);
+}).observe(roomViewport);
+const refresh = synchronize((state,continuous) => {
   byId('map-img').src = '/media/' + state.images.map;
   byId('room-img').src = '/media/' + state.images.apartment;
   renderBalances(state.teams);
-  renderRoute(state);
-  byId('catalog').replaceChildren();
-  byId('decor').replaceChildren();
-  for (const zone of state.zones) {
-    byId('catalog').append(element('h2',zone.name));
-    for (const item of state.items.filter(i => i.zone === zone.id)) {
-      const bought = state.purchased.includes(item.id);
-      const row = element('div',undefined,'item');
-      row.append(element('span',item.name),element('strong',bought ? 'В квартире' : item.price + ' ❄'));
-      byId('catalog').append(row);
-      if (bought) {
-        const decor = element('span',item.decoration,'decoration');
-        decor.setAttribute('role','img'); decor.setAttribute('aria-label',item.name);
-        decor.style.left = item.x + '%'; decor.style.top = item.y + '%';
-        byId('decor').append(decor);
-      }
-    }
-  }
-  if (state.finale.video !== lastVideo) {
-    lastVideo = state.finale.video;
-    byId('player').replaceChildren();
-    if (lastVideo) {
-      const player = element('video');
-      player.src = lastVideo; player.controls = true; player.playsInline = true; player.preload = 'metadata';
-      byId('player').append(player);
-    }
-    byId('finale').hidden = !lastVideo;
-  }
-  byId('call').replaceChildren();
-  if (state.finale.call) {
-    const call = element('a','Открыть общий звонок','button');
-    call.href = state.finale.call; call.target = '_blank'; call.rel = 'noopener noreferrer';
-    byId('call').append(call);
+  renderRoute(state,continuous);
+  renderRoom(state);
+  const call = byId('call');
+  if (!state.finale.call) call.replaceChildren();
+  else if (call.firstElementChild?.getAttribute('href') !== state.finale.call) {
+    const link = element('a',undefined,'button');
+    link.append(element('span','Открыть общий звонок'),element('span','Звонок','short-call'));
+    link.setAttribute('aria-label','Открыть общий звонок');
+    link.href = state.finale.call; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    call.replaceChildren(link);
   }
 });

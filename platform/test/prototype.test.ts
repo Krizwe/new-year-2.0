@@ -21,12 +21,86 @@ test('Конфигурация указывает поле ошибки до з�
     [c => { c.items[0].price = -1; }, /price/],
     [c => { c.items[0].zone = 'missing'; }, /zone/],
     [c => { c.route[1].id = c.route[0].id; }, /route/],
+    [c => { c.route[1].via = [[10,105]]; }, /via/],
+    [c => { c.route[1].portrait = 'unknown'; }, /portrait/],
+    [c => { c.route[2].task.url = 'about:blank'; }, /task.url/],
     [c => { c.finale.call = 'about:blank'; }, /finale.call/],
     [c => { c.images.map = 'missing.webp'; }, /images.map/],
   ] as const) {
     const config = structuredClone(source);
     change(config); writeFileSync(file, JSON.stringify(config));
     assert.throws(() => loadConfig(file), expected);
+  }
+});
+
+test('В каждой зоне пять категорий с двумя шкалами цен', () => {
+  const {zones,items} = loadConfig();
+  assert.equal(zones.length,4);
+  for (const zone of zones) {
+    const groups = Object.groupBy(items.filter(i => i.zone === zone.id),i => i.category);
+    assert.equal(Object.keys(groups).length,5);
+    for (const group of Object.values(groups)) {
+      const slots = new Set(group.map(i => i.slot));
+      assert.ok(slots.size === 1 || slots.size === 4);
+      assert.deepEqual(group.map(i => i.price),slots.size === 1 ? [10,15,20,25] : [5,10,15,20]);
+    }
+  }
+  assert.equal(new Set(items.map(i => i.zone + '/' + i.slot)).size,53);
+});
+
+test('Меню, правила, примерка и финал на небольших экранах', {timeout:60000}, async () => {
+  const config = loadConfig();
+  const server = createApp(config);
+  server.listen(0,'127.0.0.1'); await once(server,'listening');
+  let browser;
+  try {
+    browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'});
+    const page = await browser.newPage({baseURL:'http://127.0.0.1:' + server.address().port});
+    page.setDefaultTimeout(6000);
+    await page.route('**/api/state', req => req.fulfill({json:{
+      ...config, version:1, current:config.route.length-1, treeReceived:true,
+      teams:config.teams.map(team => ({...team,balance:15})),
+      purchased:['festoon-2','gifts-3','screen-2'], finale:{call:config.finale.call,video:'/api/finale/video'}
+    }}));
+    for (const [width,height] of [[320,568],[568,320],[844,390]]) {
+      await page.setViewportSize({width,height});
+      await page.goto('/');
+      await page.locator('#room-preview #room-tree').waitFor();
+      assert.ok(await page.locator('.postcard-label').evaluateAll(labels =>
+        labels.every(label => label.getBoundingClientRect().bottom <= window.innerHeight)));
+      await page.locator('a[href="#map"]').click();
+      await page.locator('#map').waitFor();
+      const help = page.locator('#instructions');
+      if (!await help.isVisible()) await page.locator('#help').click();
+      assert.equal(await help.evaluate(el => el.scrollTop),0);
+      await help.locator('button').click();
+      await page.locator('#map a[href="#home"]').click();
+      await page.locator('a[href="#room"]').click();
+      await page.locator('#room-zones [data-zone=table]').click();
+      await page.getByRole('button',{name:'Посуда',exact:true}).click();
+      const last = page.locator('.product-card').last();
+      await last.click();
+      assert.ok(await last.evaluate(card => {
+        const status = card.querySelector('.product-status')!.getBoundingClientRect();
+        return status.bottom <= card.getBoundingClientRect().bottom &&
+          status.bottom <= card.parentElement!.getBoundingClientRect().bottom + 1;
+      }));
+      await page.getByRole('button',{name:'Еда',exact:true}).click();
+      assert.equal(await page.locator('#catalog').evaluate(el => el.scrollTop),0);
+      await page.keyboard.press('Escape');
+      if (await page.locator('#find-tv').isVisible()) await page.locator('#find-tv').click();
+      for (const selector of ['#television','#room-zones [data-zone=tv] .map-label']) {
+        const box = await page.locator(selector).boundingBox();
+        const call = await page.locator('#call a').boundingBox();
+        assert.ok(box.y + box.height <= call.y || box.x + box.width <= call.x, width + ' ' + selector);
+        await page.locator(selector).click({trial:true});
+      }
+    }
+    // Stop polling while the test's state route is still installed.
+    await page.goto('about:blank');
+  } finally {
+    await browser?.close();
+    await new Promise(resolve => server.close(resolve));
   }
 });
 
@@ -63,17 +137,47 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal((await participant.request.get('/api/health')).status(),200);
     await guest.goto('/');
     await guest.getByRole('heading',{name:'Новогоднее путешествие'}).waitFor();
+    await guest.locator('#room-preview .room-layer').first().waitFor({state:'attached'});
+    assert.equal(await guest.locator('#room-preview #room-tree').isVisible(),false);
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
     await guest.getByRole('heading',{name:'Квартира Дяди Фёдора'}).waitFor();
+    assert.equal(await guest.locator('#room-tree').isVisible(),false);
+    assert.equal(await guest.locator('.room-object[data-zone=tree]').count(),0);
+    assert.equal(await guest.getByRole('link',{name:/карт/i}).count(),0);
+    assert.equal(await guest.getByRole('button',{name:/Смотреть поздравление/}).count(),0);
     await guest.goBack();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
+    const help = guest.getByRole('dialog',{name:'Как играть'});
+    await help.waitFor();
+    await help.getByRole('button').click();
+    await guest.reload();
+    assert.equal(await help.isVisible(),false);
+    await guest.getByRole('button',{name:'Как играть'}).click();
+    await help.getByRole('button').click();
     await waitText(guest,'#current','Старт');
+    const busClearsLabel = () => guest.evaluate(() =>
+      document.getElementById('bus')!.getBoundingClientRect().bottom <
+      document.getElementById('current')!.getBoundingClientRect().top);
+    assert.ok(await busClearsLabel());
     assert.equal(await guest.getByRole('link',{name:/квартир/i}).count(),0);
-    assert.equal(await guest.getByRole('button',{name:'Тестовый город',exact:true}).isDisabled(),true);
+    assert.equal(await guest.locator('.map-marker:disabled').count(),5);
+    const beforeStart = await state();
+    assert.equal(beforeStart.treeReceived,false);
+    assert.equal(beforeStart.route.length,6);
+    assert.ok(beforeStart.route.slice(1).every(p => !p.task && !p.dialogue));
+    const granted = guest.waitForResponse(res => res.url().endsWith('/api/start'));
     await guest.getByRole('button',{name:'Старт',exact:true}).click();
+    assert.equal((await granted).status(),200);
+    await other.request.post('/api/start',{data:{}});
     await guest.getByRole('dialog',{name:'Старт',exact:true}).waitFor();
-    await guest.getByRole('button',{name:'Закрыть',exact:true}).click();
+    assert.equal(await guest.locator('#stop-dialog').getAttribute('data-scene'),'start');
+    await guest.locator('#next-line').click();
+    await waitText(guest,'#dialogue',config.route[0].dialogue[1]);
+    await guest.locator('#stop-dialog .quiet').click();
     const initial = await state();
+    assert.equal(initial.treeReceived,true);
+    assert.equal(initial.version,beforeStart.version+1);
+    assert.equal(initial.current,0);
     assert.deepEqual(initial.teams.map(t => t.balance),[0,0,0,0]);
     assert.deepEqual(initial.purchased,[]);
     assert.deepEqual(initial.finale,{});
@@ -98,18 +202,93 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal((await send(admin,{...buy,team:'window'})).status(),400);
 
     await desk.getByRole('button',{name:'Следующая остановка'}).click();
-    await waitText(guest,'#current','Тестовый город');
-    await guest.getByRole('img',{name:'Автобус: Тестовый город'}).waitFor();
+    await waitText(guest,'#current','Снежная королева');
+    await guest.getByRole('img',{name:'Автобус: Снежная королева'}).waitFor();
+    await guest.waitForFunction(() => document.getElementById('bus').style.transform !== '');
+    await guest.waitForFunction(() => document.getElementById('bus').style.left === '30%');
+    await guest.reload();
+    await waitText(guest,'#current','Снежная королева');
+    assert.equal(await guest.locator('#bus').evaluate(el => el.style.transform),'');
+    assert.ok(await busClearsLabel());
+    const city = name => guest.getByRole('button',{name,exact:true});
+    async function checkScene(id: string, name: string) {
+      await waitText(guest,'#stop-name',name);
+      const scene = guest.locator('#stop-dialog[open]');
+      assert.equal(await scene.getAttribute('data-scene'),id);
+      assert.equal(await scene.locator('#portrait').getAttribute('data-guide'),id);
+      assert.equal(await scene.evaluate(el => el.clientHeight),844);
+    }
+    await city('Снежная королева').click();
+    await checkScene('queen','Снежная королева');
+    await waitText(guest,'#dialogue',config.route[1].dialogue[0]);
+    await city('Далее').click();
+    await waitText(guest,'#dialogue',config.route[1].dialogue[1]);
+    await city('К заданию').click();
+    await waitText(guest,'.story-task',config.route[1].task.text);
+    await guest.locator('#stop-dialog .quiet').click();
     await desk.getByLabel('Количество').fill(String(item.price + 3));
     await desk.getByRole('button',{name:'Начислить',exact:true}).click();
     await guest.locator('#map-wallet summary').click();
     await waitText(guest,'#balances li',String(item.price + 3) + ' ❄');
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await guest.locator('#room-preview #room-tree').waitFor();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
+    const table = guest.getByRole('button',{name:zone.name,exact:true});
+    await guest.locator('#room-tree').waitFor();
+    await city('К телевизору').click();
+    await city('Телевизор').click();
+    assert.equal(await guest.locator('#categories button').count(),5);
+    await guest.keyboard.press('Escape');
+    await city('Окно').click();
+    const curtains = guest.locator('#detail-decor .drapes');
+    assert.equal(await curtains.count(),1);
+    assert.equal(await curtains.getAttribute('data-item'),null);
+    for (const id of ['curtains-4','curtains-2']) {
+      await guest.locator('#catalog button[data-item="' + id + '"]').click();
+      assert.equal(await curtains.count(),1);
+      assert.equal(await curtains.getAttribute('data-item'),id);
+    }
+    await city('Сбросить примерку').click();
+    assert.equal(await curtains.getAttribute('data-item'),null);
+    await city('Гирлянды').click();
+    await guest.getByRole('button',{name:/Гирлянда-сеточка/}).click();
+    await guest.locator('.detail-item[data-item="mesh-2"] svg').first().waitFor();
+    await guest.keyboard.press('Escape');
+    await city('К ёлке').click();
+    const tree = await guest.locator('#room-tree').boundingBox();
+    assert.ok(tree.x >= 0 && tree.x + tree.width <= 390);
+    await table.click();
+    await waitText(guest,'#catalog',item.price + ' ❄');
+    const product = guest.locator('#catalog .product-card').first();
+    await product.click();
+    assert.equal(await product.getAttribute('aria-pressed'),'true');
+    await guest.locator('#detail-decor .detail-item').waitFor();
+    const shelf = await guest.locator('.product-shelf').boundingBox();
+    assert.ok(shelf.y > 300 && shelf.y + shelf.height <= 844);
+    assert.deepEqual((await state()).purchased,[]);
+    await product.click();
+    assert.equal(await guest.locator('#detail-decor .detail-item').count(),0);
+    await city('Скатерти').click();
+    await product.click();
+    await guest.locator('.product-card').nth(1).click();
+    assert.equal(await guest.locator('.detail-item').count(),1);
+    await city('Еда').click();
+    await product.click();
+    await guest.locator('.product-card').nth(1).click();
+    assert.equal(await guest.locator('.detail-item').count(),3);
+    await city('Сбросить примерку').click();
+    assert.equal(await guest.locator('.detail-item').count(),0);
+    assert.equal(await guest.locator('#categories [aria-pressed=true]:focus').count(),1);
+    await city('Сладости и фрукты').click();
+    await product.focus();
+    assert.deepEqual((await state()).purchased,[]);
     const sent = desk.waitForRequest(req => req.url().endsWith('/api/admin/command') && req.postDataJSON().type === 'buy');
     await desk.getByRole('button',{name:'Провести покупку'}).click();
     const submitted = (await sent).postDataJSON();
     await waitText(guest,'#catalog','В квартире');
+    assert.ok(await product.isDisabled());
+    assert.equal(await guest.locator('#categories [aria-pressed=true]:focus').count(),1);
+    await guest.getByRole('button',{name:/К комнате/}).click();
     await guest.getByRole('img',{name:item.name,exact:true}).waitFor();
     assert.equal((await send(admin,buy,submitted.requestId)).status(),200);
     assert.equal((await send(admin,{type:'credit',team:zone.team,amount:7},submitted.requestId)).status(),409);
@@ -117,19 +296,68 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     const afterBuy = await state();
     assert.equal(afterBuy.teams.find(t => t.id===zone.team).balance,3);
     assert.deepEqual(afterBuy.purchased,[item.id]);
-    await guest.reload(); await waitText(guest,'#catalog','В квартире');
+    await guest.reload();
+    await table.click(); await waitText(guest,'#catalog','В квартире');
+    await guest.keyboard.press('Escape');
     assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true);
 
     await participant.setOffline(true);
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
     await waitText(guest,'#connection','Нет связи');
-    await waitText(guest,'#catalog','В квартире');
+    await guest.getByRole('img',{name:item.name,exact:true}).waitFor();
+    await table.click();
+    await waitText(guest,'#catalog-dialog #connection','Нет связи');
+    await guest.keyboard.press('Escape');
+    await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await waitText(guest,'#home #connection','Нет связи');
     const advance = {type:'advance',version:afterBuy.version};
     const moves = await Promise.all([send(admin,advance),send(other,advance)]);
     assert.deepEqual(moves.map(r => r.status()).sort(),[200,409]);
     await participant.setOffline(false);
     await guest.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await guest.getByRole('link',{name:'Карта маршрута'}).click();
+    await guest.locator('#connection').waitFor({state:'hidden'});
+    await guest.locator('#room-preview .decoration[data-item="' + item.id + '"]').waitFor();
+    await guest.getByRole('link',{name:'На карту',exact:true}).click();
+    await waitText(guest,'#current','Умка');
+    assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),'22%');
+    await city('Умка').click();
+    await checkScene('cub','Умка');
+    await city('Далее').click();
+    assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
+    await waitText(guest,'#current','Ну, погоди!');
+    await waitText(guest,'#dialogue',config.route[2].dialogue[1]);
+    await city('К заданию').click();
+    await waitText(guest,'.story-task','Прошедшее задание');
+    assert.equal(await guest.locator('.story-task a').getAttribute('href'),config.route[2].task.url);
+    assert.equal(await city('К текущей остановке').count(),0);
+    await guest.locator('#stop-dialog .quiet').click();
+    assert.equal(await guest.locator('.map-marker:focus').count(),1);
+    await guest.locator('#show-current').click();
+    await city('Ну, погоди!').click();
+    await checkScene('skater','Волк');
+    await guest.locator('#stop-dialog .quiet').click();
+    assert.equal(await guest.locator('.map-marker:focus').count(),1);
+    await city('Снежная королева').click();
+    await city('Далее').click();
+    await city('К заданию').click();
+    await waitText(guest,'.story-task','Прошедшее задание');
+    await guest.locator('#stop-dialog .quiet').click();
+    for (const stop of config.route.slice(4)) {
+      assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
+      await waitText(desk,'#current','Сейчас: ' + stop.name);
+      if (stop.id === 'town-4') {
+        await waitText(guest,'#current','Щелкунчик');
+        await guest.locator('#show-current').click();
+        await city(stop.name).click();
+        await checkScene('nutcracker','Щелкунчик');
+        assert.equal(await guest.locator('#portrait').evaluate(el =>
+          new DOMMatrix(getComputedStyle(el).transform).a),-1);
+        await city('Далее').click();
+        await city('К заданию').click();
+        await waitText(guest,'.story-task',stop.task.text);
+        await guest.locator('#stop-dialog .quiet').click();
+      }
+    }
     await waitText(guest,'#current','У Дяди Фёдора');
     await desk.getByRole('button',{name:'Открыть общий звонок'}).click();
     await guest.getByRole('link',{name:'Открыть общий звонок'}).waitFor();
@@ -138,12 +366,16 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await desk.getByRole('button',{name:'Открыть поздравление'}).click();
     await guest.getByRole('link',{name:'Главное меню',exact:true}).click();
     await guest.getByRole('link',{name:'В квартиру',exact:true}).click();
+    const television = guest.getByRole('button',{name:/Смотреть поздравление/});
+    await television.click();
     await guest.locator('video').waitFor();
     const range = await participant.request.get('/api/finale/video',{headers:{Range:'bytes=0-7'}});
     assert.equal(range.status(),206); assert.equal((await range.body()).length,8);
     await guest.locator('video').evaluate(async (v: HTMLVideoElement) => { v.muted=true; await v.play(); });
     await guest.waitForFunction(() => document.querySelector('video').currentTime > 0);
-    await guest.reload(); await guest.locator('video').waitFor();
+    await guest.keyboard.press('Escape');
+    await guest.locator('video').waitFor({state:'detached'});
+    await guest.reload(); await television.waitFor();
     await guest.getByRole('link',{name:'Открыть общий звонок'}).waitFor();
 
     const finalState = await state();
@@ -156,13 +388,36 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     server = createApp(config);
     server.listen(port,'127.0.0.1'); await once(server,'listening');
     assert.deepEqual(await state(),finalState);
-    await guest.reload(); await guest.locator('video').waitFor();
+    await guest.reload(); await television.click(); await guest.locator('video').waitFor();
     assert.equal((await admin.request.get('/admin',{maxRedirects:0})).status(),200);
     const log = await pool.query('SELECT count(*)::int AS count FROM operations');
-    assert.equal(log.rows[0].count,6);
+    assert.equal(log.rows[0].count,9);
     await desk.getByRole('button',{name:'Выйти'}).click(); await desk.waitForURL('**/login');
     assert.equal((await send(admin,{type:'credit',team:zone.team,amount:1})).status(),401);
     assert.deepEqual(errors,[]);
+
+    // Reconstruct the three-stop database while keeping the purchases and open finale.
+    await pool.query(`DELETE FROM schema_migrations WHERE version=2;
+      ALTER TABLE game DROP COLUMN tree_received;
+      DELETE FROM route_stops WHERE position BETWEEN 2 AND 4;
+      UPDATE route_stops SET position=2 WHERE id='home'`);
+    await initialize(config);
+    assert.deepEqual(await state(),{...finalState,version:finalState.version+1});
+    await pool.query("UPDATE game SET stop_id='start',tree_received=false,video_open=false,call_open=false");
+    await pool.query('UPDATE accounts SET balance=500');
+    const buyTree = {type:'buy',team:'tree',item:'balls-1'};
+    assert.equal((await send(other,buyTree)).status(),409);
+    assert.equal((await send(other,{type:'advance',version:(await state()).version})).status(),200);
+    assert.equal((await state()).treeReceived,true);
+    assert.equal((await send(other,buyTree)).status(),200);
+    const choices = ['cloth-1','cloth-2'].map(item => send(other,{type:'buy',team:'table',item}));
+    assert.deepEqual((await Promise.all(choices)).map(r=>r.status()).sort(),[200,409]);
+    for (const item of ['food-1','food-2','drink-1','drink-2'])
+      assert.equal((await send(other,{type:'buy',team:'table',item})).status(),200);
+    const decorated = await state();
+    assert.equal(decorated.purchased.length,7);
+    assert.equal(decorated.teams.find(t=>t.id==='table').balance,
+      500-30-(decorated.purchased.includes('cloth-1') ? 10 : 15));
   } finally {
     try {
       await browser?.close();

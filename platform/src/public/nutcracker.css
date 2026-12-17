@@ -1,0 +1,238 @@
+/* Each stop shares the same stage, dialogue and controls. */
+[data-scene="start"] {
+  --town: url("bus-stop.webp");
+  --focus: 14%;
+}
+[data-scene="nutcracker"] {
+  --town: url("nutcracker-town.webp");
+  --guide: url("nutcracker.webp");
+}
+[data-scene="queen"] {
+  --town: url("palace.webp");
+  --guide: url("queen.webp");
+  --focus: 33%;
+}
+[data-scene="cub"] {
+  --town: url("arctic.webp");
+}
+[data-scene="skater"] {
+  --town: url("rink.webp");
+  --guide: url("skater.webp");
+  --focus: 24%;
+}
+#stop-dialog[data-scene][open] {
+  --inset: max(5.55vw, env(safe-area-inset-left));
+  --fade: 16vw;
+  --rise: 13dvh;
+  --gold: #ffc45e;
+  display: flex;
+  align-items: end;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #486887 var(--town) var(--focus, 65%) center / cover no-repeat;
+  color: #fff3dc;
+  font: clamp(1.125rem, min(2.2vw, 4dvh), 3.5rem)/1.25 Georgia, "Times New Roman", serif;
+}
+[data-scene] #portrait {
+  position: absolute;
+  z-index: 0;
+  top: 6%;
+  right: -1%;
+  width: min(74dvh, 45vw);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  margin: 0;
+  background: var(--guide) center top / contain no-repeat;
+  filter: drop-shadow(4px 7px 7px #21140859);
+  pointer-events: none;
+}
+[data-scene="nutcracker"] #portrait, [data-scene="skater"] #portrait { transform: scaleX(-1); }
+[data-scene="queen"] #portrait {
+  width: min(66dvh, 45vw);
+  top: auto;
+  bottom: 0;
+  right: 1%;
+}
+/* The bus and Umka are painted into their respective backgrounds. */
+[data-scene="start"] #portrait, [data-scene="cub"] #portrait { display: none; }
+[data-scene] #start-error { font-size: .83em; color: #ffe2a3; }
+[data-scene="skater"] #portrait {
+  width: min(61dvh, 38vw);
+  top: auto;
+  bottom: 5%;
+  right: 2%;
+}
+/* Fade the scene behind the text only. The height follows the current line or task. */
+[data-scene] section {
+  position: relative;
+  isolation: isolate;
+  width: 69%;
+  max-height: calc(100dvh - 4.8rem - env(safe-area-inset-top));
+  padding: var(--rise) var(--fade) max(6dvh, env(safe-area-inset-bottom)) var(--inset);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ebc47f88 transparent;
+  text-shadow: 0 1px 4px #00152d;
+}
+[data-scene] section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 17% 87%, #061d37ed 6%, #0a294ec4 46%, transparent 79%),
+    linear-gradient(0deg, #0a2c59ce, #082348a6 60%, transparent);
+  mask-image: linear-gradient(to right, black 0%, #000f 61%, #000b 74%, transparent 95%),
+              linear-gradient(to bottom, transparent, black var(--rise));
+  mask-composite: intersect;
+}
+#stop-dialog[data-scene] h2 {
+  display: flex;
+  align-items: center;
+  gap: .42em;
+  color: var(--gold);
+  font: 500 .75em/1.2 Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .24em;
+}
+[data-scene] h2::after {
+  content: "";
+  flex: none;
+  width: 1.17em;
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: polygon(50% 0,56% 36%,86% 14%,64% 44%,100% 50%,64% 56%,86% 86%,56% 64%,
+    50% 100%,44% 64%,14% 86%,36% 56%,0 50%,36% 44%,14% 14%,44% 36%);
+}
+[data-scene] #dialogue {
+  min-height: 0;
+  margin: .46em 0 .62em;
+  text-wrap: pretty;
+}
+[data-scene] #connection { text-shadow: none; }
+@media (min-aspect-ratio: 6/5) and (min-height: 521px) {
+  [data-scene] #dialogue p { font-size: 1.03em; line-height: 1.21; letter-spacing: .018em; }
+}
+[data-scene] .story-task { padding: 0; background: none; }
+[data-scene] .story-task h3 { font-size: .88em; color: inherit; }
+[data-scene] .story-task a {
+  color: #ffe2a3;
+  font-size: max(.77em, 1rem);
+  text-underline-offset: .18em;
+}
+[data-scene] .story-actions form {
+  position: fixed;
+  z-index: 1;
+  top: max(2.35dvh, env(safe-area-inset-top));
+  left: max(1.7vw, env(safe-area-inset-left));
+}
+[data-scene] .story-actions .quiet {
+  padding: .42em .95em;
+  border: 2px solid #e1b761;
+  border-radius: .5em;
+  background: #183329 url("cover-grain.webp") repeat;
+  color: #ffedc8;
+  box-shadow: inset 0 0 0 1px #f8dd9c44, 0 2px 5px #202d2b55;
+  font: 600 clamp(1rem, 1.42vw, 2rem)/1.2 Georgia, serif;
+}
+[data-scene] #next-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  border: none;
+  padding: 0;
+  background: none;
+  font-family: inherit;
+  text-shadow: inherit;
+  gap: .65em;
+  font-size: .92em;
+  color: inherit;
+}
+[data-scene] #next-line::before {
+  content: "";
+  width: 1.2em;
+  aspect-ratio: 1;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: no-repeat center / 58% 58% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23fff3dc' d='M4 1 20 10 4 19Z'/%3E%3C/svg%3E");
+}
+[data-scene] .story-actions .quiet:hover { border-color: #ffe0a2; }
+[data-scene] #next-line:hover, [data-scene] .story-task a:hover { color: var(--gold); }
+[data-scene] :is(button,a):focus-visible { outline: 2px solid #fff2bd; outline-offset: 4px; }
+#stop-dialog[data-scene="cub"][open] { background-position: right 70%; }
+@media (max-aspect-ratio: 1/1) {
+  #stop-dialog[data-scene="cub"][open] {
+    --town: url("cub.webp");
+    background-position: 77% 24%;
+  }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  #stop-dialog[data-scene][open] {
+    --inset: max(6vw, env(safe-area-inset-left));
+    background-position: var(--focus, 82%) center;
+    font-size: clamp(1.12rem, min(5.2vw, 3.1dvh), 2rem);
+  }
+  [data-scene] #portrait {
+    width: min(53dvh, 95vw);
+    right: 0;
+    top: 9dvh;
+    bottom: auto;
+  }
+  [data-scene="queen"] #portrait {
+    width: min(48dvh, 96vw);
+    inset: auto 1vw 19dvh auto;
+    mask-image: linear-gradient(black 84%, transparent);
+  }
+  [data-scene="skater"] #portrait { width: min(45dvh, 80vw); right: 7vw; }
+  [data-scene] section {
+    width: 100%;
+    padding: 12dvh max(5vw, env(safe-area-inset-right)) max(4dvh, env(safe-area-inset-bottom)) var(--inset);
+  }
+  [data-scene] section::before {
+    background: linear-gradient(transparent, #082444de 13dvh, #061d37f5 84%);
+    mask: none;
+  }
+  [data-scene] .story-actions form { left: var(--inset); }
+}
+@media (max-aspect-ratio: 8/5) {
+  #stop-dialog[data-scene="start"][open] {
+    --town: url("bus-stop-portrait.webp");
+    background-position: center 50%;
+  }
+}
+@media (max-aspect-ratio: 9/16) {
+  #stop-dialog[data-scene="start"][open] {
+    background: linear-gradient(transparent 148vw, #092440 180vw),
+                var(--town) center top / 106% auto no-repeat #092440;
+  }
+}
+@media (aspect-ratio > 1/1) {
+  /* Leave the fishing hole clear on the right-aligned landscape painting. */
+  [data-scene="cub"] section {
+    width: clamp(50vw, 100vw - 76dvh + var(--fade), 69vw);
+    padding-right: var(--fade);
+  }
+}
+@media (1/1 < aspect-ratio <= 6/5) {
+  [data-scene="cub"] section::before { mask-image: linear-gradient(to right, black 60%, transparent); }
+}
+@media (max-height: 520px) {
+  #stop-dialog[data-scene][open] { --rise: 9dvh; font-size: 1.04rem; }
+  [data-scene] section { padding-block: var(--rise) max(3dvh, env(safe-area-inset-bottom)); max-height: calc(100dvh - 3.6rem); }
+  [data-scene] #dialogue { margin: .35em 0; }
+}
+@media (max-height: 420px) and (min-aspect-ratio: 3/2) {
+  [data-scene="start"] section { width: 80%; padding-right: 15vw; }
+  [data-scene="start"] #dialogue { font-size: .96em; }
+}

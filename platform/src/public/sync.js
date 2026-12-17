@@ -2,6 +2,7 @@
 function synchronize(render) {
   const status = document.getElementById('connection');
   let timer, busy = false, again = false, delay = 3000, version;
+  let continuous = false;
   async function refresh() {
     clearTimeout(timer);
     if (busy) { again = true; return; }
@@ -10,10 +11,12 @@ function synchronize(render) {
       const reply = await fetch('/api/state', {cache:'no-store', signal:AbortSignal.timeout(6000)});
       if (!reply.ok) throw Error();
       const state = await reply.json();
-      if (version !== state.version) { render(state); version = state.version; }
+      if (version !== state.version) { render(state,continuous); version = state.version; }
+      continuous = !document.hidden;
       status.textContent = '';
       delay = 3000;
     } catch {
+      continuous = false;
       status.textContent = 'Нет связи с сервером. Пробуем подключиться снова…';
       delay = Math.min(delay * 2, 30000);
     } finally {
@@ -26,7 +29,11 @@ function synchronize(render) {
     status.textContent = 'Предпросмотр иллюстраций. Для игры и командных балансов откройте приложение через локальный сервер.';
     return () => {};
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', () => {
+    continuous = false;
+    if (!document.hidden) refresh();
+  });
+  window.addEventListener('offline', () => { continuous = false; });
   window.addEventListener('focus', refresh);
   window.addEventListener('online', refresh);
   void refresh();

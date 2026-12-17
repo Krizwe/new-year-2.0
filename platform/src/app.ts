@@ -4,7 +4,7 @@ import { join, extname } from 'node:path';
 import { mediaDir, type GameConfig } from './config.ts';
 import { pool } from './db.ts';
 import { session, loginAdmin, logout, sessionCookie } from './auth.ts';
-import { applyCommand, HttpError, readState } from './game.ts';
+import { applyCommand, HttpError, readState, visitStart } from './game.ts';
 
 function json(res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(data));
@@ -54,10 +54,14 @@ export function createApp(config: GameConfig) {
   function asset(url: string, file: URL | string, type: string) {
     assets.set(url, {type, data:readFileSync(file)});
   }
-  for (const name of ['style.css','landing.css','map.css','play.js','admin.js','login.js','sync.js']) {
+  for (const name of ['style.css','landing.css','map.css','nutcracker.css','catalog.css','decor.js','play.js','admin.js','login.js','sync.js']) {
     asset('/public/' + name,new URL('./public/' + name,import.meta.url),name.endsWith('.css')?'text/css':'text/javascript');
   }
-  for (const name of ['cover-map','cover-room','cover-pine','cover-snow','cover-grain','cover-paper','map-bus']) {
+  for (const name of ['cover-map','cover-room','cover-pine','cover-snow','cover-grain','cover-paper','map-bus',
+    'table-detail','tree-detail','window-detail','tv-detail','tv-classic','tv-covers',
+    'feast','ornaments','keepsakes','linen','curtains','tulle','winter-trim',
+    'mandarins','fir','squirrel','hare','bear','owl','nutcracker','nutcracker-town',
+    'queen','palace','cub','arctic','skater','rink','bus-stop','bus-stop-portrait']) {
     asset('/public/' + name + '.webp',new URL('./public/' + name + '.webp',import.meta.url),'image/webp');
   }
   for (const image of Object.values(config.images)) asset('/media/' + image,join(mediaDir,image),'image/webp');
@@ -92,6 +96,11 @@ export function createApp(config: GameConfig) {
         const file = assets.get(path);
         if (file) { res.writeHead(200,{'Content-Type':file.type}).end(file.data); return; }
       } else if (req.method === 'POST') {
+        if (path === '/api/start') {
+          await body(req);
+          await visitStart(config);
+          json(res,200,{ok:true}); return;
+        }
         if (path === '/api/login') {
           const data = await body(req);
           const ip = req.socket.remoteAddress || '';

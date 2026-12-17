@@ -9,15 +9,16 @@ function reject(message: string): never { throw new HttpError(409, message); }
 
 export async function readState(config: GameConfig) {
   const {rows: [game]} = await pool.query(
-    'SELECT stop_id,version,video_open,call_open,' +
+    'SELECT stop_id,version,tree_received,video_open,call_open,' +
     '(SELECT jsonb_object_agg(team,balance) FROM accounts) AS balances,' +
     "ARRAY(SELECT item FROM purchases ORDER BY item) AS purchased FROM game WHERE id=1"
   );
   const current = config.route.findIndex(s => s.id === game.stop_id);
   return {
     title: config.title, version: Number(game.version), current, images: config.images,
-    route: config.route.map(({id,name,x,y,dialogue,task}, i) => ({
-      id,name,x,y,...(i <= current ? {dialogue,task:task && {text:task.text,url:task.url}} : {})
+    treeReceived: game.tree_received,
+    route: config.route.map(({id,name,x,y,via,portrait,dialogue,task}, i) => ({
+      id,name,x,y,via,...(i <= current ? {portrait,dialogue,task:task && {text:task.text,url:task.url}} : {})
     })),
     teams: config.teams.map(team => ({...team, balance: game.balances[team.id]})),
     zones: config.zones, items: config.items, purchased: game.purchased,
@@ -26,6 +27,11 @@ export async function readState(config: GameConfig) {
       ...(game.call_open ? {call: config.finale.call} : {}),
     }
   };
+}
+
+export async function visitStart(config: GameConfig) {
+  await pool.query('UPDATE game SET tree_received=true, version=version+1 WHERE id=1 AND stop_id=$1 AND NOT tree_received',
+    [config.route[0].id]);
 }
 
 export async function applyCommand(config: GameConfig, actor: string, key: unknown, cmd: Record<string,unknown>) {
@@ -45,7 +51,7 @@ export async function applyCommand(config: GameConfig, actor: string, key: unkno
         if (cmd.version !== Number(game.version)) reject('Состояние изменилось. Проверьте текущую остановку.');
         const next = config.route[current + 1];
         if (!next) reject('Маршрут уже завершён.');
-        await client.query('UPDATE game SET stop_id=$1 WHERE id=1', [next.id]);
+        await client.query('UPDATE game SET stop_id=$1, tree_received=true WHERE id=1', [next.id]);
         break;
       }
       case 'credit': {
@@ -61,6 +67,7 @@ export async function applyCommand(config: GameConfig, actor: string, key: unkno
         const item = config.items.find(i => i.id === cmd.item);
         const zone = config.zones.find(z => z.id === item?.zone);
         if (!item || !zone || zone.team !== cmd.team) throw new HttpError(400, 'Предмет не относится к зоне команды.');
+        if (item.zone === 'tree' && !game.tree_received) reject('Сначала заберите ёлку на старте.');
         const occupied = await client.query('SELECT 1 FROM purchases WHERE zone=$1 AND slot=$2', [zone.id, item.slot]);
         if (occupied.rowCount) reject('Место уже занято.');
         const debit = await client.query('UPDATE accounts SET balance=balance-$1 WHERE team=$2 AND balance >= $1',
