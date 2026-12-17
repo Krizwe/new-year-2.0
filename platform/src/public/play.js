@@ -98,23 +98,49 @@ function renderRoute(state) {
   centerOnCurrent();
 }
 let selectedZone;
+let previewItem;
 
 function renderCatalog(state, zoneId) {
   const zone = state.zones.find(z => z.id === zoneId);
   if (!zone) return;
   byId('zone-name').textContent = zone.name;
-  byId('catalog').replaceChildren();
+  const catalog = byId('catalog');
+  byId('detail-decor').replaceChildren();
   for (const item of state.items.filter(i => i.zone === zoneId)) {
-    const row = element('div',undefined,'item');
-    row.append(element('span',item.name),element('strong',
-      state.purchased.includes(item.id) ? 'В квартире' : item.price + ' ❄'));
-    byId('catalog').append(row);
+    const bought = state.purchased.includes(item.id);
+    let card = catalog.querySelector('[data-item="' + item.id + '"]');
+    if (!card) {
+      card = element('button',undefined,'product-card');
+      card.type = 'button';
+      card.dataset.item = item.id;
+      const art = element('span',item.decoration,'product-art');
+      art.setAttribute('aria-hidden','true');
+      const info = element('span',undefined,'product-info');
+      info.append(element('strong',item.name),element('span',item.price + ' ❄','product-price'),
+        element('small',undefined,'product-status'));
+      card.append(art,info);
+      card.onclick = () => {
+        previewItem = previewItem === item.id ? undefined : item.id;
+        renderCatalog(routeState,zoneId);
+      };
+      catalog.append(card);
+    }
+    const preview = !bought && previewItem === item.id;
+    card.disabled = bought;
+    card.setAttribute('aria-pressed',String(preview || bought));
+    card.querySelector('.product-status').textContent = bought ? 'В квартире' : preview ? 'Убрать из просмотра' : 'Предпросмотр';
+    if (bought || preview) {
+      const decoration = element('span',item.decoration,'detail-item');
+      decoration.dataset.item = item.id;
+      byId('detail-decor').append(decoration);
+    }
   }
 }
 function renderRoom(state) {
   byId('decor').replaceChildren();
   for (const item of state.items.filter(i => state.purchased.includes(i.id))) {
     const decor = element('span',item.decoration,'decoration');
+    decor.dataset.item = item.id;
     decor.setAttribute('role','img'); decor.setAttribute('aria-label',item.name);
     decor.style.left = item.x + '%'; decor.style.top = item.y + '%';
     byId('decor').append(decor);
@@ -133,6 +159,9 @@ function renderRoom(state) {
       }
       button.onclick = () => {
         selectedZone = zone.id;
+        previewItem = undefined;
+        byId('catalog').replaceChildren();
+        byId('catalog-dialog').dataset.zone = zone.id;
         renderCatalog(routeState,selectedZone);
         byId('room-wallet').open = false;
         byId('catalog-dialog').showModal();
