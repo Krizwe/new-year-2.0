@@ -109,6 +109,14 @@
   display: block; padding: .18rem .6rem; border-radius: .3rem;
   font: 600 clamp(.85rem,1.15vw,1.1rem)/1.15 Georgia, serif; white-space: nowrap;
 }
+/* Держим край таблички за пределами поворота, сохраняя флаг у города. */
+.map-marker[data-stop="town"] .map-label { translate: max(0px, 50% - 2cqw); }
+.map-marker[data-stop="town-2"] { translate: 0 1.65cqw; }
+.map-marker[data-stop="town-2"] .map-label { translate: max(0px, 50% - 1.6cqw); }
+.map-marker[data-stop="town-3"] { translate: 0 1.9cqw; }
+.map-marker[data-stop="town-3"] .map-label { translate: min(0px, .5cqw - 50%); }
+.map-marker[data-stop="town-4"] { translate: 0 1.2cqw; }
+.map-marker[data-stop="home"] .map-label { translate: max(0px, 50% - 1.5cqw); }
 .map-marker[aria-current] .map-label { color: #fff2ce; background: #214837; border-color: #c19d55; }
 .map-marker:hover:enabled .map-label { outline: 2px solid #f9dd9d; }
 #bus {

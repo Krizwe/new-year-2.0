@@ -458,6 +458,36 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await director.goto('/admin');
     await guest.goto('/#map');
     await waitText(guest,'#current',timed.route[timed.current].name);
+    // All six captions must clear the moving bus on both maps, including small screens.
+    for (const page of [guest,director]) {
+      const original = page.viewportSize()!;
+      const mini = page === director;
+      const selector = mini ? '#director-bus' : '#bus';
+      await page.locator(selector).waitFor();
+      for (const width of [320,1100,1600]) {
+        await page.setViewportSize({width,height:width < 500 ? 700 : 720});
+        const collision = await page.evaluate(({route,mini,selector}) => {
+          const world = document.querySelector(mini ? '#director-map' : '#map .map-world')!.getBoundingClientRect();
+          const bus = document.querySelector(selector)!.getBoundingClientRect();
+          const labels = [...document.querySelectorAll(mini ? '.marker-caption' : '#stops .map-label')]
+            .map(el => el.getBoundingClientRect());
+          if (labels.length !== route.length) return 'Missing stops';
+          for (let i=1; i<route.length; i++) {
+            for (let j=0; j<=300; j++) {
+              const point = window.positionAlongRoute(route[i-1],route[i],j/300);
+              const x = world.left + world.width * point.x/100;
+              const y = world.top + world.height * point.y/100;
+              const index = labels.findIndex(r => r.left < x+bus.width/2 && r.right > x-bus.width/2 &&
+                r.top < y && r.bottom > y-bus.height);
+              if (index >= 0) return route[index].name;
+            }
+          }
+          return null;
+        },{route:timed.route,mini,selector});
+        assert.equal(collision,null,selector + ' · ' + width + ' · ' + collision);
+      }
+      await page.setViewportSize(original);
+    }
     const beforeRide = await guest.locator('#bus').evaluate(el => parseFloat(el.style.left));
     await director.locator('#departure [name=minutes]').fill('0');
     await director.locator('#departure [name=seconds]').fill('4');

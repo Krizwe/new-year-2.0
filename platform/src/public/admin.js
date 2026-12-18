@@ -120,6 +120,7 @@ function renderRoute() {
   byId('gate-label').textContent = state.travel ? uiText('map.gateOpen','В пути') : next ? uiText('map.gateClosed','На стоянке') : 'Финиш';
   const markers = state.route.map((point,index) => {
     const marker = element('div',undefined,'director-marker');
+    marker.dataset.stop = point.id;
     marker.dataset.status = stopStatus(index)[0];
     marker.style.left=point.x+'%'; marker.style.top=point.y+'%';
     marker.append(element('span',index === 0 ? '❄' : index === state.route.length-1 ? '★' : index,'marker-dot'),
