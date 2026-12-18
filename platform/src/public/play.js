@@ -212,11 +212,10 @@ function renderRoute(state, continuous) {
     marker.style.left = point.x + '%';
     marker.style.top = point.y + '%';
     marker.dataset.stop = point.id;
-    const flag = element('span',undefined,'map-flag');
-    flag.dataset.number = index === 0 ? '❄' : index === state.route.length-1 ? '★' : String(index);
-    flag.setAttribute('aria-hidden','true');
+    const medal = element('span',index === 0 ? '❄' : index === state.route.length-1 ? '★' : index,'marker-dot');
+    medal.setAttribute('aria-hidden','true');
     const label = element('span',point.name,'map-label');
-    marker.append(flag,label);
+    marker.append(medal,label);
     marker.onclick = () => openStop(index);
     return marker;
   }));

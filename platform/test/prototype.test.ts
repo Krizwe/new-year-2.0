@@ -467,18 +467,19 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await director.goto('/admin');
     await guest.goto('/#map');
     await waitText(guest,'#current',timed.route[timed.current].name);
-    // All six captions must clear the moving bus on both maps, including small screens.
+    // Include the medallion in each stop's bounds on both maps.
     for (const page of [guest,director]) {
       const original = page.viewportSize()!;
       const mini = page === director;
       const selector = mini ? '#director-bus' : '#bus';
       await page.locator(selector).waitFor();
+      assert.deepEqual(await page.locator('.marker-dot').allTextContents(),['❄','1','2','3','4','★']);
       for (const width of [320,1100,1600]) {
         await page.setViewportSize({width,height:width < 500 ? 700 : 720});
         const collision = await page.evaluate(({route,mini,selector}) => {
           const world = document.querySelector(mini ? '#director-map' : '#map .map-world')!.getBoundingClientRect();
           const bus = document.querySelector<HTMLImageElement>(selector)!;
-          const labels = [...document.querySelectorAll(mini ? '.marker-caption' : '#stops .map-label')]
+          const labels = [...document.querySelectorAll(mini ? '.director-marker' : '#stops .map-marker')]
             .map(el => el.getBoundingClientRect());
           if (labels.length !== route.length) return 'Missing stops';
           for (const [i,label] of labels.entries()) {

@@ -69,7 +69,9 @@
 }
 .scene-balances li:last-child { border-bottom: 0; }
 .map-marker {
-  position: absolute; display: flex; align-items: center; flex-direction: column;
+  position: absolute; display: flex; align-items: center; width: max-content;
+  font: bold clamp(.85rem, min(1.2cqw, 4vw), 1.2rem)/1.1 Georgia, serif;
+  filter: drop-shadow(0 .12em .12em #071a29a1);
   transform: translate(-50%, -100%); min-width: 48px;
   padding: 0; border: 0; border-radius: .45rem;
   background: transparent; color: #fff8d9;
@@ -89,35 +91,22 @@
 .map-marker[data-stop="town-2"]:enabled::before { left: calc(50% - 5cqw); top: -2cqw; height: 7cqw; }
 .map-marker[data-stop="town-3"] { translate: 4cqw -4.6cqw; }
 .map-marker[data-stop="town-3"]:enabled::before { width: 27cqw; top: -4cqw; height: 9cqw; }
-.map-marker[data-stop="town-4"] { translate: min(8cqw, 50vw - 4rem) -10cqw; }
+.map-marker[data-stop="town-4"] { translate: min(7.2cqw, 50vw - 5.5em) -10.5cqw; }
 .map-marker[data-stop="town-4"]:enabled::before { left: calc(50% - 7cqw); top: -2cqw; width: 25cqw; height: 12cqw; }
 .map-marker[data-stop="home"] { translate: 0 -8cqw; }
-.map-marker:is([data-stop="town-2"],[data-stop="town-3"]) {
-  flex-direction: row; gap: 32px;
-}
-.map-flag {
-  position: relative; display: block; width: 4px; height: clamp(33px, 2.6cqw, 48px);
-  background: linear-gradient(to right,#584321,#d5b567,#634b2a);
-  border-radius: 2px; box-shadow: 1px 1px 1px #46351f66;
-  font: bold 0/1 Georgia, serif;
-}
-.map-flag::before {
-  content: attr(data-number); position: absolute; left: 2px; top: 3px;
-  width: 31px; height: 24px; padding: 3px 6px 0 0;
-  background: #31654c; border-block: 2px solid #ba9c60;
-  clip-path: polygon(0 0,100% 5%,78% 48%,100% 97%,0 100%);
-  font: bold 17px/1 Georgia, serif;
-}
-.map-flag::after {
-  content: ""; position: absolute; top: -2px; left: -2px;
-  width: 8px; height: 8px; border-radius: 50%; background: #f3d890; border: 1px solid #816333;
-}
-.map-marker:disabled .map-flag::before { background: #626865; }
 .map-label {
   display: block; padding: .18rem .6rem; border-radius: .3rem;
   font: 600 clamp(.85rem,1.15vw,1.1rem)/1.15 Georgia, serif; white-space: nowrap;
 }
-.map-marker[aria-current] .map-label { color: #fff2ce; background: #214837; border-color: #c19d55; }
+.map-marker .map-label {
+  font: inherit; padding: .26em .65em .26em 1.38em;
+  border-radius: .2em .55em .55em .2em; border-color: #88551e;
+  box-shadow: inset 0 0 0 .075em #ffefc4;
+}
+.map-marker[aria-current] .map-label {
+  color: #ffedc4; background: #164633; border-color: #d5a65a;
+  box-shadow: inset 0 0 0 .07em #345944;
+}
 .map-marker:hover:enabled .map-label { outline: 2px solid #f9dd9d; }
 #map-status, #room-status {
   position: absolute; top: 4.5rem; left: 1rem; max-width: min(22rem, 70vw);

@@ -1,3 +1,11 @@
+.marker-dot {
+  position: relative; z-index: 1; flex: none;
+  display: grid; place-items: center; width: 2.04em; height: 2.04em; margin-right: -1.04em;
+  font-family: "Times New Roman", serif; font-weight: bold; line-height: 1;
+  color: #ffedc8; background: linear-gradient(#31624a, #143b2c);
+  border: .11em solid #e7b967; border-radius: 50%;
+  box-shadow: 0 0 0 .05em #674822, inset 0 0 0 .08em #644b28, inset 0 0 0 .12em #ffde92;
+}
 #bus, #preview-bus, #director-bus {
   position: absolute; width: 3.65%; height: auto; pointer-events: none;
   transform-origin: 50% 88%;
