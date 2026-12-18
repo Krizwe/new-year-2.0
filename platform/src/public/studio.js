@@ -187,6 +187,7 @@ async function getDashboard() {
 }
 function studioControls(locked) {
   const paused=!!state.studio.paused;
+  for (const button of byId('balances').querySelectorAll('button')) button.disabled=locked;
   for (const id of ['pause-all','store-toggle','save-pause','save-plan','send-card','withdraw','close-call','close-video','music','effect','checkpoint','reset-game'])
     byId(id).disabled=locked;
   for (const id of ['depart','advance','finishTravel','openVideo','openCall','effect']) byId(id).disabled||=paused;
@@ -207,8 +208,12 @@ function updateTime() {
   const elapsed=st.started?Math.max(0,Math.floor((gameTime(state)-st.started)/1000)):0;
   let plan=0;
   for(const stop of state.route.slice(0,state.current+1)) plan+=(dashboard?.plans[stop.id]?.minutes??(stop.id==='start'?2:10))*60;
-  byId('show-time').textContent=(st.rehearsal?'Репетиция':'Прямой эфир')+' · '+formatRideTime(elapsed)+
-    (st.started?' · '+(elapsed>plan?'Отставание '+formatRideTime(elapsed-plan):'До конца этапа по плану '+formatRideTime(plan-elapsed)):' · До старта');
+  const mode=st.rehearsal?'Репетиция':'Прямой эфир';
+  const finish=state.current===state.route.length-1;
+  const phase=st.paused?'Игра на паузе':finish?'Финальная остановка':
+    state.travel?'В пути':state.current?'На станции':st.started?'На старте':'До старта';
+  const timing=elapsed>plan?'Отставание '+formatRideTime(elapsed-plan):'До конца этапа по плану '+formatRideTime(plan-elapsed);
+  byId('show-time').textContent=[mode,phase,st.started?formatRideTime(elapsed):'',st.started&&!finish?timing:''].filter(Boolean).join(' · ');
 }
 function renderStudio(changed) {
   const st=state.studio;
@@ -221,6 +226,10 @@ function renderStudio(changed) {
   byId('withdraw').hidden=!st.card;
   byId('store-toggle').textContent=st.shop?'Закрыть магазин':'Открыть магазин';
   byId('music').textContent=st.music?'Выключить музыку':'Включить музыку';
+  const hint=byId('arrival-hint');
+  hint.replaceChildren(element('p',state.finale.video?'Поздравление открыто':'Поздравление закрыто'),
+    element('p',state.finale.call?'Звонок открыт':'Звонок скрыт'),
+    controlButton('Управление финалом →',()=>openPanel('final-panel')));
   byId('close-video').hidden=!state.finale.video;
   byId('close-call').hidden=!state.finale.call;
   byId('back-stop').replaceChildren();
