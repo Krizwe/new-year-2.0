@@ -225,8 +225,8 @@ function journalControls() {
 async function loadJournal() {
   const request=++journalRequest;
   try {
-    const reply=await fetch('/api/admin/journal',{cache:'no-store',signal:AbortSignal.timeout(6000)});
-    if (reply.status===401) {location.replace('/login');return;}
+    const reply=await fetch('api/admin/journal',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+    if (reply.status===401) {location.replace('login');return;}
     if (!reply.ok) throw Error();
     const data=await reply.json();
     if (request!==journalRequest) return;

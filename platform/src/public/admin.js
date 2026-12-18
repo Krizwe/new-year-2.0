@@ -106,7 +106,7 @@ function stopStatus(index) {
 function renderRoute() {
   const stop = state.route[state.current];
   const next = state.route[state.current+1];
-  byId('director-map-image').src = '/media/' + state.images.map;
+  byId('director-map-image').src = 'media/' + state.images.map;
   byId('from-name').textContent = stop.name;
   byId('to-name').textContent = next?.name || 'Финиш';
   byId('current').textContent = 'Сейчас: '+stop.name+(next ? '. Далее: '+next.name : '. Конец маршрута.');
@@ -205,9 +205,9 @@ async function submit(command) {
   busy = true; controls();
   let succeeded = false;
   try {
-    const reply = await fetch('/api/admin/command',{method:'POST',headers:{'Content-Type':'application/json'},
+    const reply = await fetch('api/admin/command',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(pending), signal:AbortSignal.timeout(10000)});
-    if (reply.status === 401) { clearPending(); location.replace('/login'); return false; }
+    if (reply.status === 401) { clearPending(); location.replace('login'); return false; }
     const response = await reply.json();
     if (!reply.ok) {
       if (reply.status < 500) clearPending();
@@ -261,9 +261,9 @@ byId('openCall').onclick = () => submit({type:'openCall'});
 byId('retry').onclick = () => submit();
 byId('logout').onclick = async () => {
   try {
-    const response = await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const response = await fetch('api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     if (!response.ok && response.status !== 401) throw Error();
-    clearPending(); location.replace('/login');
+    clearPending(); location.replace('login');
   } catch { result('Не удалось выйти. Проверьте соединение.',true); }
 };
 
@@ -313,8 +313,8 @@ function updateEditorControls() {
 async function fetchContent() {
   const request = ++contentRequest;
   try {
-    const reply = await fetch('/api/admin/content',{cache:'no-store',signal:AbortSignal.timeout(6000)});
-    if (reply.status === 401) {location.replace('/login');return;}
+    const reply = await fetch('api/admin/content',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+    if (reply.status === 401) {location.replace('login');return;}
     if (!reply.ok) throw Error();
     const fields = await reply.json();
     if (request !== contentRequest) return;

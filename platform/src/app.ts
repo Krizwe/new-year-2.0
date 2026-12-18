@@ -50,7 +50,9 @@ function video(req: IncomingMessage, res: ServerResponse, name: string) {
   stream.on('error', () => res.destroy()).pipe(res);
 }
 
-export function createApp(config: GameConfig) {
+export function createApp(config: GameConfig, basePath = '') {
+  if (basePath && !/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(basePath))
+    throw new Error('BASE_PATH должен быть пустым или иметь вид /new-year без завершающего слеша.');
   const assets = new Map<string,{type:string; data:Buffer}>();
   function asset(url: string, file: URL | string, type: string) {
     assets.set(url, {type, data:readFileSync(file)});
@@ -72,17 +74,22 @@ export function createApp(config: GameConfig) {
   const reset = setInterval(() => attempts.clear(),60000);
   reset.unref();
   const server = createServer(async (req, res) => {
-    const path = req.url?.split('?')[0] || '/';
+    const requestPath = req.url?.split('?')[0] || '/';
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     try {
+      if (basePath && requestPath === basePath && (req.method === 'GET' || req.method === 'HEAD')) {
+        res.writeHead(308,{Location:basePath + '/' + (req.url?.slice(requestPath.length) || '')}).end(); return;
+      }
+      if (basePath && !requestPath.startsWith(basePath + '/')) throw new HttpError(404,'Страница не найдена.');
+      const path = requestPath.slice(basePath.length);
       if (req.method === 'GET' || req.method === 'HEAD') {
         if (path === '/api/health') {
           try { await pool.query('SELECT 1'); json(res,200,{database:'ok'}); }
           catch { json(res,503,{database:'unavailable'}); }
           return;
         }
-        if (path === '/api/state') { json(res,200,await readState(config)); return; }
+        if (path === '/api/state') { json(res,200,await readState(config,basePath)); return; }
         if (path === '/api/admin/journal') {
           if (!await session(req.headers.cookie)) throw new HttpError(401,'Войдите в панель администратора.');
           json(res,200,await readJournal(config)); return;
@@ -100,7 +107,7 @@ export function createApp(config: GameConfig) {
           video(req,res,config.finale.video); return;
         }
         if (path === '/admin' && !await session(req.headers.cookie)) {
-          res.writeHead(303,{Location:'/login'}).end(); return;
+          res.writeHead(303,{Location:basePath + '/login'}).end(); return;
         }
         const file = assets.get(path);
         if (file) { res.writeHead(200,{'Content-Type':file.type}).end(file.data); return; }
@@ -120,7 +127,7 @@ export function createApp(config: GameConfig) {
             throw new HttpError(400,'Укажите логин и пароль.');
           const token = await loginAdmin(data.login,data.password);
           if (!token) throw new HttpError(401,'Неверный логин или пароль.');
-          res.setHeader('Set-Cookie',sessionCookie(token,28800));
+          res.setHeader('Set-Cookie',sessionCookie(token,28800,basePath + '/'));
           json(res,200,{ok:true}); return;
         }
         if (path === '/api/admin/command' || path === '/api/logout') {
@@ -129,7 +136,7 @@ export function createApp(config: GameConfig) {
           const data = await body(req);
           if (path === '/api/logout') {
             await logout(req.headers.cookie);
-            res.setHeader('Set-Cookie',sessionCookie('',0));
+            res.setHeader('Set-Cookie',sessionCookie('',0,basePath + '/'));
           } else {
             const {requestId,...command} = data;
             await applyCommand(config,who,requestId,command);

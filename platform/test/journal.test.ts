@@ -12,7 +12,7 @@ test('Журнал: миграция, возвраты, корректировк
   await maintenance.connect();
   const database = 'ny_journal_'+randomUUID().replaceAll('-','');
   const previous = process.env.PGDATABASE;
-  let pool, server, browser, created = false;
+  let pool, server, prefixedServer, browser, created = false;
   try {
     await maintenance.query('CREATE DATABASE '+database);
     created = true;
@@ -158,10 +158,43 @@ test('Журнал: миграция, возвраты, корректировк
     assert.equal(await teamBalance('window'),bought==='glass-1'?5:0);
     assert.deepEqual((await state()).purchased.filter(item=>item.startsWith('glass-')),[bought]);
     assert.deepEqual(errors,[]);
+
+    // The same game can be mounted inside a separate path of an existing domain.
+    prefixedServer=createApp(config,'/new-year');
+    prefixedServer.listen(0,'127.0.0.1'); await once(prefixedServer,'listening');
+    const mounted=await browser.newContext({baseURL:'http://127.0.0.1:'+prefixedServer.address().port});
+    const mountedPage=await mounted.newPage();
+    const outsideRequests: string[]=[];
+    mountedPage.on('request',req=>{
+      const url=new URL(req.url());
+      if (url.protocol==='http:' && url.hostname==='127.0.0.1' && !url.pathname.startsWith('/new-year')) outsideRequests.push(url.pathname);
+    });
+    assert.equal((await mounted.request.get('/api/state')).status(),404);
+    assert.equal((await mounted.request.get('/new-year',{maxRedirects:0})).headers().location,'/new-year/');
+    await mountedPage.goto('/new-year/');
+    await mountedPage.getByRole('link',{name:'На карту',exact:true}).click();
+    await mountedPage.locator('#map-img').evaluate(el=>el.decode());
+    await mountedPage.getByRole('button',{name:'К карте',exact:true}).click();
+    await mountedPage.getByRole('link',{name:'Главное меню',exact:true}).click();
+    await mountedPage.getByRole('link',{name:'Для организаторов',exact:true}).click();
+    await mountedPage.waitForURL('**/new-year/login');
+    await mountedPage.getByLabel('Логин').fill(first.login);
+    await mountedPage.getByLabel('Пароль').fill(first.password);
+    await mountedPage.getByRole('button',{name:'Войти',exact:true}).click();
+    await mountedPage.waitForURL('**/new-year/admin');
+    assert.equal((await mounted.cookies()).find(cookie=>cookie.name==='ny_session')?.path,'/new-year/');
+    await mountedPage.getByRole('button',{name:'Журнал операций',exact:true}).click();
+    await mountedPage.getByRole('button',{name:'К активным покупкам'}).click();
+    assert.equal((await mounted.request.get('/new-year/api/admin/journal')).status(),200);
+    await mountedPage.getByRole('button',{name:'Выйти'}).click();
+    await mountedPage.waitForURL('**/new-year/login');
+    assert.equal((await mounted.request.get('/new-year/api/admin/journal')).status(),401);
+    assert.deepEqual(outsideRequests,[]);
   } finally {
     try {
       await browser?.close();
       if (server) {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}
+      if (prefixedServer) {prefixedServer.closeAllConnections();await new Promise<void>(resolve=>prefixedServer.close(()=>resolve()));}
       await pool?.end();
       if (created) await maintenance.query('DROP DATABASE '+database);
     } finally {

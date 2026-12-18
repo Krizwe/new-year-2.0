@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Режиссёрская · Новогоднее путешествие</title>
-  <link rel="stylesheet" href="/public/style.css">
-  <link rel="stylesheet" href="/public/ride.css">
-  <link rel="stylesheet" href="/public/director.css">
-  <link rel="stylesheet" href="/public/journal.css">
-  <script defer src="/public/texts.js"></script>
-  <script defer src="/public/ride.js"></script>
-  <script defer src="/public/sync.js"></script>
-  <script defer src="/public/journal.js"></script>
-  <script defer src="/public/admin.js"></script>
+  <link rel="stylesheet" href="public/style.css">
+  <link rel="stylesheet" href="public/ride.css">
+  <link rel="stylesheet" href="public/director.css">
+  <link rel="stylesheet" href="public/journal.css">
+  <script defer src="public/texts.js"></script>
+  <script defer src="public/ride.js"></script>
+  <script defer src="public/sync.js"></script>
+  <script defer src="public/journal.js"></script>
+  <script defer src="public/admin.js"></script>
 </head>
 <body class="director">
 <header class="director-header">
   <div class="director-brand"><span class="brand-mark" aria-hidden="true">❄</span><div><strong>Режиссёрская</strong><small data-text="game.title">Новогоднее путешествие</small></div></div>
   <div class="header-links">
     <span id="live-badge" class="live-badge"><span aria-hidden="true"></span>Подключение</span>
-    <a class="header-link" href="/" target="_blank" rel="noopener">Экран участника ↗</a>
+    <a class="header-link" href="./" target="_blank" rel="noopener">Экран участника ↗</a>
     <button class="header-link" id="logout" type="button">Выйти</button>
   </div>
 </header>
@@ -43,12 +43,12 @@
       <div class="panel-heading"><div><h1>Управление маршрутом</h1><p>Общий автобус и четыре сказочные остановки</p></div><span class="stage-pill" id="route-status">Загрузка…</span></div>
       <div class="route-layout">
         <article class="director-card map-card">
-          <div class="card-heading"><h2>Карта путешествия</h2><a href="/#map" target="_blank" rel="noopener">В полный экран ↗</a></div>
+          <div class="card-heading"><h2>Карта путешествия</h2><a href="./#map" target="_blank" rel="noopener">В полный экран ↗</a></div>
           <div id="director-map" class="director-map" aria-label="Карта с текущим положением автобуса">
-            <img id="director-map-image" src="/media/map.webp" alt="Зимняя карта путешествия">
+            <img id="director-map-image" src="media/map.webp" alt="Зимняя карта путешествия">
             <div id="director-markers" aria-hidden="true"></div>
             <div class="road-barrier" id="director-barrier" hidden aria-hidden="true"><span></span></div>
-            <img src="/public/map-bus.webp" id="director-bus" alt="Общий автобус" hidden>
+            <img src="public/map-bus.webp" id="director-bus" alt="Общий автобус" hidden>
           </div>
           <div class="map-legend"><span><i class="legend-dot current-dot"></i>Автобус</span><span><i class="legend-dot done-dot"></i>Пройдено</span><span><i class="legend-dot next-dot"></i>Впереди</span><span class="map-gate-legend"><i></i>Шлагбаум</span></div>
         </article>
@@ -157,8 +157,8 @@
     <section id="final-panel" class="director-panel" hidden>
       <div class="panel-heading"><div><h1>Финал праздника</h1><p>Управление телевизором и общим звонком</p></div></div>
       <div class="double-cards">
-        <article class="director-card final-card"><img src="/public/tv-detail.webp" alt="Советский телевизор"><div><h2>Поздравление</h2><p>Разрешить просмотр видео на телевизоре в квартире.</p><button id="openVideo" class="primary-action" disabled>Открыть поздравление</button></div></article>
-        <article class="director-card final-card"><img src="/public/cover-room.webp" alt="Общая квартира"><div><h2>Общий звонок</h2><p>Показать участникам кнопку подключения к звонку.</p><button id="openCall" class="primary-action" disabled>Открыть общий звонок</button><button class="text-button" data-edit-field="finale.call">Изменить ссылку →</button></div></article>
+        <article class="director-card final-card"><img src="public/tv-detail.webp" alt="Советский телевизор"><div><h2>Поздравление</h2><p>Разрешить просмотр видео на телевизоре в квартире.</p><button id="openVideo" class="primary-action" disabled>Открыть поздравление</button></div></article>
+        <article class="director-card final-card"><img src="public/cover-room.webp" alt="Общая квартира"><div><h2>Общий звонок</h2><p>Показать участникам кнопку подключения к звонку.</p><button id="openCall" class="primary-action" disabled>Открыть общий звонок</button><button class="text-button" data-edit-field="finale.call">Изменить ссылку →</button></div></article>
       </div>
     </section>
   </main>

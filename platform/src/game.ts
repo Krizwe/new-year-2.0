@@ -28,7 +28,7 @@ export async function readContent(config: GameConfig) {
   return contentFields(config,game.content_overrides);
 }
 
-export async function readState(config: GameConfig) {
+export async function readState(config: GameConfig, basePath = '') {
   await settleTravel();
   const {rows: [game]} = await pool.query(
     'SELECT stop_id,version,tree_received,video_open,call_open,travel_to,travel_started_at,travel_arrives_at,content_overrides,' +
@@ -53,7 +53,7 @@ export async function readState(config: GameConfig) {
     teams: content.teams.map(team => ({...team, balance: game.balances[team.id]})),
     zones: content.zones, items: content.items, purchased: game.purchased,
     finale: {
-      ...(game.video_open ? {video: '/api/finale/video'} : {}),
+      ...(game.video_open ? {video: basePath + '/api/finale/video'} : {}),
       ...(game.call_open ? {call: content.finale.call} : {}),
     }
   };

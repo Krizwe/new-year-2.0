@@ -8,7 +8,7 @@ function synchronize(render) {
     if (busy) { again = true; return; }
     busy = true;
     try {
-      const reply = await fetch('/api/state', {cache:'no-store', signal:AbortSignal.timeout(6000)});
+      const reply = await fetch('api/state', {cache:'no-store', signal:AbortSignal.timeout(6000)});
       if (!reply.ok) throw Error();
       const state = await reply.json();
       if (version !== state.version) { render(state,continuous); version = state.version; }

@@ -1,7 +1,7 @@
 'use strict';
 const byId = id => document.getElementById(id);
 if (location.protocol === 'file:') {
-  for (const link of document.querySelectorAll('a[href="/admin"]')) link.href = 'http://localhost:3000/admin';
+  for (const link of document.querySelectorAll('a[href="admin"]')) link.href = 'http://localhost:3000/admin';
 }
 let routeState;
 let tripFrame;
@@ -122,7 +122,7 @@ let lastVideo;
 let reading, line;
 async function collectTree() {
   try {
-    const reply = await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},
+    const reply = await fetch('api/start',{method:'POST',headers:{'Content-Type':'application/json'},
       body:'{}',signal:AbortSignal.timeout(6000)});
     if (!reply.ok) throw Error();
     await refresh();
@@ -421,8 +421,8 @@ new ResizeObserver(() => {
 }).observe(roomViewport);
 const refresh = synchronize((state,continuous) => {
   applyTextState(state);
-  byId('map-img').src = '/media/' + state.images.map;
-  byId('room-img').src = '/media/' + state.images.apartment;
+  byId('map-img').src = 'media/' + state.images.map;
+  byId('room-img').src = 'media/' + state.images.apartment;
   renderBalances(state.teams);
   renderRoute(state,continuous);
   renderRoom(state);
