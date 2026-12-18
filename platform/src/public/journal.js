@@ -9,7 +9,7 @@ const journalKinds = {
   closeVideo:'Закрытие видео',closeCall:'Закрытие звонка',shop:'Магазин',timer:'Таймер конкурса',
   plan:'Сценарий',music:'Музыка',effect:'Искры и звон',message:'Открытка',withdraw:'Отзыв открытки',
   credit:'Начисление',buy:'Покупка',refundPurchase:'Возврат покупки',correctCredit:'Корректировка начисления',
-  depart:'Открытие шлагбаума',advance:'Переход',finishTravel:'Завершение переезда',
+  depart:'Отправление автобуса',advance:'Переход',finishTravel:'Завершение переезда',
   openVideo:'Открытие поздравления',openCall:'Открытие звонка',editText:'Изменение текста'
 };
 const journalDateFormat = new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'});

@@ -1,17 +1,17 @@
-.road-barrier {
-  position:absolute; width:clamp(22px,3.8cqw,54px); height:clamp(12px,1.8cqw,26px);
-  transform:translate(-50%,-55%); z-index:2; pointer-events:none; filter:drop-shadow(1px 2px 1px #232b2b66);
+.marker-dot {
+  position: relative; z-index: 1; flex: none;
+  display: grid; place-items: center; width: 2.04em; height: 2.04em; margin-right: -1.04em;
+  font-family: "Times New Roman", serif; font-weight: bold; line-height: 1;
+  color: #ffedc8; background: linear-gradient(#31624a, #143b2c);
+  border: .11em solid #e7b967; border-radius: 50%;
+  box-shadow: 0 0 0 .05em #674822, inset 0 0 0 .08em #644b28, inset 0 0 0 .12em #ffde92;
 }
-.road-barrier::before {
-  content:""; position:absolute; left:0; bottom:0; width:12%; height:100%;
-  border-radius:2px; background:linear-gradient(90deg,#aeb3b1,#e8eee8 40%,#5f6b6a);
+#bus, #preview-bus, #director-bus {
+  position: absolute; width: 3.65%; height: auto; pointer-events: none;
+  transform-origin: 50% 88%;
+  transform: translate(-50%, -88%) rotate(var(--tilt, 0deg)) scaleX(var(--facing, 1));
+  filter: drop-shadow(0 2px 1px #443b2399);
 }
-.road-barrier span {
-  position:absolute; bottom:70%; left:6%; width:96%; height:21%; border-radius:2px;
-  background:repeating-linear-gradient(90deg,#fff1d2 0 15%,#ba3630 15% 30%);
-  border:1px solid #783e35; transform-origin:0 50%; transition:transform .8s ease-in-out;
-}
-.road-barrier.is-open span {transform:rotate(-78deg)}
 #map-trip-status {
   position:absolute; z-index:2; top:4.7rem; left:50%; transform:translateX(-50%);
   display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.3rem .7rem;
@@ -20,6 +20,14 @@
   font:600 1rem/1.2 Georgia,serif; pointer-events:none;
 }
 #map-trip-status strong {font-variant-numeric:tabular-nums;font:700 1.25rem/1.1 system-ui,sans-serif}
-#map #bus {z-index:3}
 @media(max-width:500px){#map-trip-status{font-size:.86rem;gap:.2rem .4rem;top:4.1rem}}
-@media(prefers-reduced-motion:reduce){.road-barrier span{transition:none}}
+@media(min-width:960px){#map-trip-status{top:1.2rem;left:59%}}
+@media(min-width:501px) and (max-width:959px) and (max-height:790px){
+  #map-trip-status{top:auto;bottom:1rem;left:1rem;transform:none}
+}
+@media(max-width:500px) and (max-height:790px){
+  #map-trip-status.upper-route{top:auto;bottom:4.7rem}
+}
+@media(max-height:350px){
+  #map .map-dock{bottom:max(.4rem,env(safe-area-inset-bottom))}
+}

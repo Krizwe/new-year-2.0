@@ -117,10 +117,10 @@ function renderRoute() {
   byId('route-status').dataset.moving = String(Boolean(state.travel));
   byId('route-status').textContent = state.travel ? uiText('map.onWay','В пути') : next ? 'На остановке' : 'Маршрут завершён';
   byId('gate-label').dataset.open = String(Boolean(state.travel));
-  byId('gate-label').textContent = state.travel ? uiText('map.gateOpen','Проезд открыт') : next ? uiText('map.gateClosed','Проезд закрыт') : 'Финиш';
-  placeBarrier(byId('director-barrier'),state);
+  byId('gate-label').textContent = state.travel ? uiText('map.gateOpen','В пути') : next ? uiText('map.gateClosed','На стоянке') : 'Финиш';
   const markers = state.route.map((point,index) => {
     const marker = element('div',undefined,'director-marker');
+    marker.dataset.stop = point.id;
     marker.dataset.status = stopStatus(index)[0];
     marker.style.left=point.x+'%'; marker.style.top=point.y+'%';
     marker.append(element('span',index === 0 ? '❄' : index === state.route.length-1 ? '★' : index,'marker-dot'),
@@ -145,16 +145,14 @@ function animateRide() {
   bus.hidden = false;
   function tick() {
     const point = ridePosition(state,Date.now()+clockOffset);
-    bus.style.left = point.x+'%'; bus.style.top = point.y+'%';
-    const offset = state.travel ? Math.max(0,1-5*point.progress) : 1;
-    bus.style.transform = `translate(-${50+60*offset}%, -${55+50*offset}%) scaleX(${point.facing})`;
+    drawBus(bus,point);
     bus.alt = 'Автобус: '+state.route[state.travel?.to ?? state.current].name;
     byId('sidebar-progress').style.width = (state.current+point.progress)/(state.route.length-1)*100+'%';
     if (!state.travel) return;
     const clock = formatRideTime(point.remaining);
     if (byId('ride-clock').textContent !== clock) byId('ride-clock').textContent = clock;
     byId('ride-progress').value = point.progress*100;
-    const phase = point.opening?'Открываем шлагбаум':point.remaining?'Автобус едет по маршруту':'Ожидаем подтверждение прибытия';
+    const phase = point.opening?'Отправляемся…':point.remaining?'Автобус едет по маршруту':'Ожидаем подтверждение прибытия';
     if (byId('ride-phase').textContent !== phase) byId('ride-phase').textContent = phase;
     if (!state.studio.paused && (point.opening || point.remaining)) rideFrame = requestAnimationFrame(tick);
   }
@@ -226,7 +224,7 @@ async function submit(command) {
     if (finished.type === 'editText' && drafts.get(finished.field)?.value === finished.value) drafts.delete(finished.field);
     clearPending();
     result(finished.type === 'editText' ? 'Текст сохранён. Участники получат обновление.' :
-      finished.type === 'depart' ? 'Шлагбаум открывается. Рейс запущен.' :
+      finished.type === 'depart' ? 'Рейс запущен.' :
       finished.type === 'refundPurchase' ? 'Покупка отменена. Снежинки возвращены команде.' :
       finished.type === 'correctCredit' ? 'Начисление скорректировано. Баланс обновлён.' : 'Команда выполнена.');
     succeeded = true;

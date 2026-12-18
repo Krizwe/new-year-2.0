@@ -13,8 +13,9 @@ function centerMap(stop) {
   const left = Math.min(...xs), right = Math.max(...xs);
   const centerX = right - left + 160 <= viewport.clientWidth
     ? (left + right) / 2 : viewport.scrollWidth * stop.x / 100;
-  viewport.scrollTo(centerX - viewport.clientWidth / 2,
-    viewport.scrollHeight * stop.y / 100 - viewport.clientHeight / 2);
+  // На низком экране оставляем над автобусом место для здания с подписью.
+  const above = Math.min(viewport.clientHeight * .8, viewport.clientHeight / 2 + viewport.scrollWidth * .09);
+  viewport.scrollTo(centerX - viewport.clientWidth / 2, viewport.scrollHeight * stop.y / 100 - above);
 }
 function centerOnCurrent() {
   if (routeState) centerMap(ridePosition(routeState,Date.now()+clockOffset));
@@ -24,18 +25,12 @@ function parkBus() {
   if (!routeState) return;
   if (routeState.travel) return animateTravel();
   byId('map-trip-status').hidden = true;
-  const stop = routeState.route[routeState.current];
-  byId('bus').style.removeProperty('transform');
-  byId('bus').style.left = stop.x + '%';
-  byId('bus').style.top = stop.y + '%';
-  centerOnCurrent();
+  moveBus(ridePosition(routeState));
 }
 document.addEventListener('visibilitychange', parkBus);
-function moveBus(point,parked = 0) {
-  const bus = byId('bus');
-  bus.style.transform = `translate(-${50+60*parked}%, calc(-${50+50*parked}% - ${6*parked}px)) scaleX(${point.facing})`;
-  bus.style.left = point.x + '%';
-  bus.style.top = point.y + '%';
+function moveBus(point) {
+  drawBus(byId('bus'),point);
+  drawBus(byId('preview-bus'),point);
   centerMap(point);
 }
 
@@ -46,13 +41,14 @@ function animateTravel() {
   ticket.hidden = false;
   function frame() {
     const point = ridePosition(routeState,Date.now()+clockOffset);
+    ticket.classList.toggle('upper-route',point.y < 50);
     const destination = routeState.route[routeState.travel.to];
-    const label = point.opening ? uiText('map.opening','Шлагбаум открывается') :
+    const label = point.opening ? uiText('map.opening','Отправляемся…') :
       point.remaining ? uiText('map.to','До станции') + ' «' + destination.name + '»' : uiText('map.arriving','Прибываем…');
     if (byId('map-trip-caption').textContent !== label) byId('map-trip-caption').textContent = label;
     const time = formatRideTime(point.remaining);
     if (byId('map-trip-time').textContent !== time) byId('map-trip-time').textContent = time;
-    moveBus(point,Math.max(0,1-5*point.progress));
+    moveBus(point);
     if (!routeState.studio?.paused && (point.remaining || point.opening)) tripFrame = requestAnimationFrame(frame);
   }
   frame();
@@ -65,7 +61,7 @@ function drive(from,to) {
     const t = Math.max(0,(now-start)/1800);
     if (t >= 1) return parkBus();
     const point = positionAlongRoute(from,to,t*t*(3-2*t));
-    moveBus(point,Math.max(0,1-5*Math.min(t,1-t)));
+    moveBus(point);
     tripFrame = requestAnimationFrame(frame);
   }
   tripFrame = requestAnimationFrame(frame);
@@ -206,6 +202,7 @@ function renderRoute(state, continuous) {
   const bus = byId('bus');
   bus.alt = uiText('map.bus','Автобус') + ': ' + (state.travel ? state.route[state.travel.to].name : stop.name);
   bus.hidden = false;
+  byId('preview-bus').hidden = false;
   byId('show-current').hidden = false;
   const stops = byId('stops');
   // Keep the opener in the DOM so a dialogue can return focus after the bus moves.
@@ -215,11 +212,10 @@ function renderRoute(state, continuous) {
     marker.style.left = point.x + '%';
     marker.style.top = point.y + '%';
     marker.dataset.stop = point.id;
-    const flag = element('span',undefined,'map-flag');
-    flag.dataset.number = index === 0 ? '❄' : index === state.route.length-1 ? '★' : String(index);
-    flag.setAttribute('aria-hidden','true');
+    const medal = element('span',index === 0 ? '❄' : index === state.route.length-1 ? '★' : index,'marker-dot');
+    medal.setAttribute('aria-hidden','true');
     const label = element('span',point.name,'map-label');
-    marker.append(flag,label);
+    marker.append(medal,label);
     marker.onclick = () => openStop(index);
     return marker;
   }));
@@ -245,7 +241,6 @@ function renderRoute(state, continuous) {
     const taskHeading = byId('dialogue').querySelector('h3');
     if (taskHeading && reading < state.current) taskHeading.textContent = uiText('story.past','Прошедшее задание');
   }
-  placeBarrier(byId('map-barrier'),state);
   if (state.travel) animateTravel();
   else if (!previousState?.travel && continuous && previous + 1 === state.current && !document.hidden && !byId('map').hidden &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches) drive(state.route[previous],stop);
@@ -432,7 +427,7 @@ const refresh = synchronize((state,continuous) => {
   }
   if (reading>state.current && byId('stop-dialog').open) byId('stop-dialog').close();
   applyTextState(state);
-  byId('map-img').src = 'media/' + state.images.map;
+  byId('preview-map-img').src = byId('map-img').src = 'media/' + state.images.map;
   byId('room-img').src = 'media/' + state.images.apartment;
   renderBalances(state.teams);
   const firstView=!routeState;
