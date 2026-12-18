@@ -19,7 +19,10 @@
     <h1 tabindex="-1" data-text="game.title">Новогоднее путешествие</h1>
     <div class="postcards">
       <a class="postcard" href="#map">
-        <img src="public/cover-map.webp" width="710" height="460" alt="">
+        <span id="map-preview" aria-hidden="true">
+          <img id="preview-map-img" src="media/map.webp" alt="">
+          <img id="preview-bus" src="public/map-bus.webp" alt="" hidden>
+        </span>
         <span class="postcard-label"><span class="postcard-text" data-text="home.map">На карту</span><span aria-hidden="true">→</span></span>
       </a>
       <a class="postcard" href="#room">

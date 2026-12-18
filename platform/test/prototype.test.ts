@@ -166,6 +166,14 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.ok(await busClearsLabel());
     assert.equal(await guest.getByRole('link',{name:/квартир/i}).count(),0);
     assert.equal(await guest.locator('.map-marker:disabled').count(),5);
+    const previewMatchesMap = () => guest.evaluate(() => {
+      const img = (id:string) => document.getElementById(id) as HTMLImageElement;
+      const preview = img('preview-bus'), bus = img('bus');
+      return img('preview-map-img').src === img('map-img').src && !preview.hidden &&
+        preview.style.left === bus.style.left && preview.style.top === bus.style.top &&
+        preview.style.getPropertyValue('--facing') === bus.style.getPropertyValue('--facing');
+    });
+    assert.ok(await previewMatchesMap());
     const beforeStart = await state();
     assert.equal(beforeStart.treeReceived,false);
     assert.equal(beforeStart.route.length,6);
@@ -232,14 +240,15 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await desk.getByRole('button',{name:'Следующая остановка'}).click();
     await waitText(guest,'#current','Снежная королева');
     await guest.getByRole('img',{name:'Автобус: Снежная королева'}).waitFor();
-    await guest.waitForFunction(() => {
+    const [start, queen, cub] = beforeStart.route;
+    await guest.waitForFunction(([from, to]) => {
       const x = parseFloat(document.getElementById('bus').style.left);
-      return x > 6.5 && x < 25.5;
-    });
-    await guest.waitForFunction(() => document.getElementById('bus').style.left === '25.5%');
+      return x > from && x < to;
+    },[start.x,queen.x]);
+    await guest.waitForFunction(x => document.getElementById('bus').style.left === x+'%',queen.x);
     await guest.reload();
     await waitText(guest,'#current','Снежная королева');
-    assert.equal(await guest.locator('#bus').evaluate(el => el.style.transform),'');
+    assert.equal(await guest.locator('#bus').evaluate(el => el.style.getPropertyValue('--facing')),'-1');
     assert.ok(await busClearsLabel());
     const city = name => guest.getByRole('button',{name,exact:true});
     async function checkScene(id: string, name: string) {
@@ -351,7 +360,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.locator('#room-preview .decoration[data-item="' + item.id + '"]').waitFor();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','Умка');
-    assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),'17.5%');
+    assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),cub.x+'%');
     await city('Умка').click();
     await checkScene('cub','Умка');
     await city('Далее').click();
@@ -468,7 +477,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
         await page.setViewportSize({width,height:width < 500 ? 700 : 720});
         const collision = await page.evaluate(({route,mini,selector}) => {
           const world = document.querySelector(mini ? '#director-map' : '#map .map-world')!.getBoundingClientRect();
-          const bus = document.querySelector(selector)!.getBoundingClientRect();
+          const bus = document.querySelector<HTMLImageElement>(selector)!;
           const labels = [...document.querySelectorAll(mini ? '.marker-caption' : '#stops .map-label')]
             .map(el => el.getBoundingClientRect());
           if (labels.length !== route.length) return 'Missing stops';
@@ -477,8 +486,11 @@ test('Сквозной сценарий с PostgreSQL и независимым�
               const point = window.positionAlongRoute(route[i-1],route[i],j/300);
               const x = world.left + world.width * point.x/100;
               const y = world.top + world.height * point.y/100;
-              const index = labels.findIndex(r => r.left < x+bus.width/2 && r.right > x-bus.width/2 &&
-                r.top < y && r.bottom > y-bus.height);
+              const angle = point.tilt*Math.PI/180;
+              const halfWidth = bus.width/2 + bus.height*.88*Math.abs(Math.sin(angle));
+              const rise = bus.width/2*Math.abs(Math.sin(angle));
+              const index = labels.findIndex(r => r.left < x+halfWidth && r.right > x-halfWidth &&
+                r.top < y+bus.height*.12+rise && r.bottom > y-bus.height*.88-rise);
               if (index >= 0) return route[index].name;
             }
           }
@@ -505,6 +517,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal(travelling.route[travelling.travel.to].dialogue,undefined);
     assert.equal((await send(other,{type:'advance',version:travelling.version})).status(),409);
     await guest.locator('#map-trip-status').waitFor();
+    assert.ok(await previewMatchesMap());
     await guest.waitForFunction(x=>Math.abs(parseFloat(document.getElementById('bus').style.left)-x)>.12,beforeRide);
     await waitText(guest,'#current',timed.route[timed.current+1].name);
     await waitText(director,'#from-name',timed.route[timed.current+1].name);

@@ -3,7 +3,13 @@
 // Меряем путь в координатах рисунка 16:9. Опорная точка — середина между колёсами.
 const roads = new WeakMap();
 function parking(stop) {
-  return {x:stop.x - 4.5, y:stop.y - 1, facing:1};
+  // На стоянке сохраняем направление подъезда, в том числе у ледяного дворца.
+  const [x,y] = stop.via?.at(-1) || [stop.x,stop.y];
+  return {x:stop.x, y:stop.y, facing:direction((stop.x-x)*16,(stop.y-y)*9), tilt:0};
+}
+
+function direction(dx,dy) {
+  return dx < -.3*Math.hypot(dx,dy) ? -1 : 1;
 }
 
 function roadBetween(from, to) {
@@ -32,17 +38,21 @@ function positionAlongRoute(from, to, progress) {
   const at = length*progress;
   const point = path.getPointAtLength(at);
   // Оцениваем направление на участке длиной с автобус, пропуская мелкие изгибы.
-  const busWidth = 90;
+  const busWidth = 60;
   const ahead = path.getPointAtLength(Math.min(length,at+busWidth/2));
   const behind = path.getPointAtLength(Math.max(0,at-busWidth/2));
-  const facing = ahead.x < behind.x - .3*busWidth ? -1 : 1;
-  return {x:point.x/16, y:point.y/9, facing};
+  const dx = ahead.x-behind.x, dy = ahead.y-behind.y;
+  // До 8° по уклону дороги, плавно выравниваем кузов при остановке.
+  const ramp = Math.min(1,at/busWidth,(length-at)/busWidth);
+  const tilt = ramp*16*dx*dy/Math.max(1,dx*dx+dy*dy);
+  return {x:point.x/16, y:point.y/9, facing:direction(dx,dy), tilt};
 }
 
 function drawBus(bus, point) {
   bus.style.left = point.x + '%';
   bus.style.top = point.y + '%';
-  bus.style.transform = point.facing < 0 ? 'translate(-50%,-100%) scaleX(-1)' : '';
+  bus.style.setProperty('--facing',point.facing);
+  bus.style.setProperty('--tilt',point.tilt+'deg');
 }
 
 // Короткий разгон и торможение без изменения длительности рейса.

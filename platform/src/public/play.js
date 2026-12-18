@@ -29,6 +29,7 @@ function parkBus() {
 document.addEventListener('visibilitychange', parkBus);
 function moveBus(point) {
   drawBus(byId('bus'),point);
+  drawBus(byId('preview-bus'),point);
   centerMap(point);
 }
 
@@ -199,6 +200,7 @@ function renderRoute(state, continuous) {
   const bus = byId('bus');
   bus.alt = uiText('map.bus','Автобус') + ': ' + (state.travel ? state.route[state.travel.to].name : stop.name);
   bus.hidden = false;
+  byId('preview-bus').hidden = false;
   byId('show-current').hidden = false;
   const stops = byId('stops');
   // Keep the opener in the DOM so a dialogue can return focus after the bus moves.
@@ -424,7 +426,7 @@ const refresh = synchronize((state,continuous) => {
   }
   if (reading>state.current && byId('stop-dialog').open) byId('stop-dialog').close();
   applyTextState(state);
-  byId('map-img').src = 'media/' + state.images.map;
+  byId('preview-map-img').src = byId('map-img').src = 'media/' + state.images.map;
   byId('room-img').src = 'media/' + state.images.apartment;
   renderBalances(state.teams);
   const firstView=!routeState;
