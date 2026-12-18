@@ -20,6 +20,7 @@ function positionAlongRoute(from, to, progress) {
 }
 
 function ridePosition(state, now = Date.now()) {
+  now=state.studio?.paused||now;
   const from = state.route[state.current];
   const travel = state.travel;
   if (!travel) return {x:from.x,y:from.y,facing:1,progress:0,remaining:0,opening:false};

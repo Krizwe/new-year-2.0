@@ -1,4 +1,4 @@
-import { pool } from './db.ts';
+import { gameQuery } from './db.ts';
 import type { GameConfig } from './config.ts';
 import { contentFields, gameContent } from './content.ts';
 
@@ -16,10 +16,10 @@ interface Purchase {item: string; zone: string; slot: string; team: string; pric
 
 export async function readJournal(config: GameConfig) {
   // A single statement gives the journal, purchases and balances from the same PostgreSQL snapshot.
-  const {rows:[snapshot]} = await pool.query(`
+  const {rows:[snapshot]} = await gameQuery(`
     SELECT content_overrides,
       (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',id::text,'actor',actor,'createdAt',created_at,
-        'relatedId',related_operation_id::text,'command',command,'result',result) ORDER BY id DESC),'[]') FROM operations) AS operations,
+        'relatedId',related_operation_id::text,'command',command,'result',result) ORDER BY id DESC),'[]') FROM operations WHERE visible) AS operations,
       (SELECT COALESCE(jsonb_agg(jsonb_build_object('item',item,'zone',zone,'slot',slot,'team',team,
         'price',price,'operationId',operation_id::text) ORDER BY item),'[]') FROM purchases) AS purchases,
       (SELECT jsonb_object_agg(team,balance) FROM accounts) AS balances

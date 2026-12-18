@@ -4,6 +4,10 @@ let journalData = {operations:[],activePurchases:[],teams:[]};
 let journalRequest = 0;
 let journalSelection;
 const journalKinds = {
+  resetGame:'Начало новой игры',restore:'Восстановление игры',checkpoint:'Контрольная точка',
+  back:'Возвращение автобуса',pause:'Пауза',resume:'Продолжение игры',pauseText:'Текст паузы',
+  closeVideo:'Закрытие видео',closeCall:'Закрытие звонка',shop:'Магазин',timer:'Таймер конкурса',
+  plan:'Сценарий',music:'Музыка',effect:'Искры и звон',message:'Открытка',withdraw:'Отзыв открытки',
   credit:'Начисление',buy:'Покупка',refundPurchase:'Возврат покупки',correctCredit:'Корректировка начисления',
   depart:'Открытие шлагбаума',advance:'Переход',finishTravel:'Завершение переезда',
   openVideo:'Открытие поздравления',openCall:'Открытие звонка',editText:'Изменение текста'
@@ -36,7 +40,9 @@ function journalDescription(operation) {
       return (operation.fieldLabel || command.field || 'Текст') + ' · ' + (command.value ?? '');
     case 'openVideo': return 'Поздравление доступно участникам';
     case 'openCall': return 'Звонок доступен участникам';
-    default: return command.type;
+    case 'timer': return ({start:'Запуск',end:'Завершение',hold:'Пауза',continue:'Продолжение',add:'+1 мин'})[command.action];
+    case 'music': case 'shop': return command.open?'Включено':'Выключено';
+    default: return command.text||command.label||journalKinds[command.type]||command.type;
   }
 }
 function journalPurchaseEntry(purchase) {

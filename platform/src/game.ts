@@ -1,4 +1,5 @@
-import { pool, transaction } from './db.ts';
+import { direct } from './studio.ts';
+import { gameQuery,rehearsal, transaction } from './db.ts';
 import type { GameConfig } from './config.ts';
 import { contentFields, gameContent, interfaceTexts } from './content.ts';
 
@@ -19,19 +20,19 @@ function correctionReason(value: unknown) {
 
 
 export async function settleTravel() {
-  await pool.query(`UPDATE game SET stop_id=travel_to, travel_to=NULL, travel_started_at=NULL,
-    travel_arrives_at=NULL, version=version+1 WHERE id=1 AND travel_arrives_at<=clock_timestamp()`);
+  await gameQuery(`UPDATE game SET stop_id=travel_to, travel_to=NULL, travel_started_at=NULL,
+    travel_arrives_at=NULL, version=version+1 WHERE id=1 AND paused_at IS NULL AND travel_arrives_at<=clock_timestamp()`);
 }
 
 export async function readContent(config: GameConfig) {
-  const {rows:[game]} = await pool.query('SELECT content_overrides FROM game WHERE id=1');
+  const {rows:[game]} = await gameQuery('SELECT content_overrides FROM game WHERE id=1');
   return contentFields(config,game.content_overrides);
 }
 
 export async function readState(config: GameConfig, basePath = '') {
   await settleTravel();
-  const {rows: [game]} = await pool.query(
-    'SELECT stop_id,version,tree_received,video_open,call_open,travel_to,travel_started_at,travel_arrives_at,content_overrides,' +
+  const {rows: [game]} = await gameQuery(
+    'SELECT stop_id,version,studio,paused_at,generation,tree_received,video_open,call_open,travel_to,travel_started_at,travel_arrives_at,content_overrides,' +
     '(SELECT jsonb_object_agg(team,balance) FROM accounts) AS balances,' +
     "ARRAY(SELECT item FROM purchases ORDER BY item) AS purchased FROM game WHERE id=1"
   );
@@ -39,7 +40,8 @@ export async function readState(config: GameConfig, basePath = '') {
   const current = config.route.findIndex(s => s.id === game.stop_id);
   return {
     title: content.title, version: Number(game.version), current, images: config.images,
-    treeReceived: game.tree_received,
+    treeReceived: game.tree_received, generation:game.generation,
+    studio:{...game.studio,paused:game.paused_at?.getTime()??null,rehearsal:!!rehearsal.getStore()},
     travel: game.travel_to ? {
       to: config.route.findIndex(s => s.id === game.travel_to),
       startedAt: game.travel_started_at.getTime(),
@@ -59,9 +61,9 @@ export async function readState(config: GameConfig, basePath = '') {
   };
 }
 
-export async function visitStart(config: GameConfig) {
-  await pool.query('UPDATE game SET tree_received=true, version=version+1 WHERE id=1 AND stop_id=$1 AND NOT tree_received',
-    [config.route[0].id]);
+export async function visitStart(config: GameConfig,generation:unknown=0) {
+  await gameQuery('UPDATE game SET tree_received=true, version=version+1 WHERE id=1 AND stop_id=$1 AND NOT tree_received AND paused_at IS NULL AND generation=$2',
+    [config.route[0].id,Number.isSafeInteger(generation)?generation:-1]);
 }
 
 export async function applyCommand(config: GameConfig, actor: string, key: unknown, cmd: Record<string,unknown>) {
@@ -83,7 +85,7 @@ export async function applyCommand(config: GameConfig, actor: string, key: unkno
     let purchasedItem: string | undefined;
     function teamName(team: string) { return content.teams.find(entry=>entry.id===team)?.name ?? team; }
     function itemName(item: string) { return content.items.find(entry=>entry.id===item)?.name ?? item; }
-    switch (cmd.type) {
+    if (!await direct(client,config,game,actor,cmd)) switch (cmd.type) {
       case 'depart': {
         if (cmd.version !== Number(game.version)) reject('Состояние изменилось. Проверьте текущую остановку.');
         if (game.travel_to) reject('Автобус уже в пути.');
@@ -194,9 +196,9 @@ export async function applyCommand(config: GameConfig, actor: string, key: unkno
         const {rows:[original]} = await client.query(`SELECT o.command,
           (o.command->>'amount')::bigint + COALESCE((
             SELECT SUM((c.result->>'delta')::bigint) FROM operations c
-            WHERE c.related_operation_id=o.id AND c.command->>'type'='correctCredit'
+            WHERE c.visible AND c.related_operation_id=o.id AND c.command->>'type'='correctCredit'
           ),0) AS effective
-          FROM operations o WHERE o.id=$1 AND o.command->>'type'='credit'`,[cmd.operationId]);
+          FROM operations o WHERE o.visible AND o.id=$1 AND o.command->>'type'='credit'`,[cmd.operationId]);
         if (!original) throw new HttpError(400,'Исходное начисление не найдено.');
         const effective = Number(original.effective);
         if (effective !== cmd.expectedAmount) reject('Начисление уже скорректировано. Проверьте новую сумму.');
