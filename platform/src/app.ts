@@ -3,8 +3,9 @@ import { readFileSync, createReadStream, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { mediaDir, type GameConfig } from './config.ts';
 import { pool } from './db.ts';
+import { readJournal } from './journal.ts';
 import { session, loginAdmin, logout, sessionCookie } from './auth.ts';
-import { applyCommand, HttpError, readState, visitStart } from './game.ts';
+import { applyCommand, HttpError, readState, readContent, visitStart } from './game.ts';
 
 function json(res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(data));
@@ -17,7 +18,7 @@ async function body(req: IncomingMessage): Promise<Record<string,unknown>> {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 8192) throw new HttpError(413,'Слишком большой запрос.');
+    if (size > 16384) throw new HttpError(413,'Слишком большой запрос.');
     parts.push(chunk);
   }
   try {
@@ -54,7 +55,7 @@ export function createApp(config: GameConfig) {
   function asset(url: string, file: URL | string, type: string) {
     assets.set(url, {type, data:readFileSync(file)});
   }
-  for (const name of ['style.css','landing.css','map.css','nutcracker.css','catalog.css','decor.js','play.js','admin.js','login.js','sync.js']) {
+  for (const name of ['style.css','director.css','journal.css','ride.css','texts.js','ride.js','journal.js','landing.css','map.css','nutcracker.css','catalog.css','decor.js','play.js','admin.js','login.js','sync.js']) {
     asset('/public/' + name,new URL('./public/' + name,import.meta.url),name.endsWith('.css')?'text/css':'text/javascript');
   }
   for (const name of ['cover-map','cover-room','cover-pine','cover-snow','cover-grain','cover-paper','map-bus',
@@ -82,6 +83,14 @@ export function createApp(config: GameConfig) {
           return;
         }
         if (path === '/api/state') { json(res,200,await readState(config)); return; }
+        if (path === '/api/admin/journal') {
+          if (!await session(req.headers.cookie)) throw new HttpError(401,'Войдите в панель администратора.');
+          json(res,200,await readJournal(config)); return;
+        }
+        if (path === '/api/admin/content') {
+          if (!await session(req.headers.cookie)) throw new HttpError(401,'Войдите в панель администратора.');
+          json(res,200,await readContent(config)); return;
+        }
         if (path === '/api/finale/video') {
           const gate = await pool.query('SELECT video_open FROM game WHERE id=1');
           if (!gate.rows[0]?.video_open) throw new HttpError(404,'Ролик закрыт.');

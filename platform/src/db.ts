@@ -37,6 +37,14 @@ export async function initialize(config: GameConfig) {
       await client.query(readFileSync(new URL('../migrations/002-journey.sql', import.meta.url), 'utf8'));
       await client.query('INSERT INTO schema_migrations VALUES (2)');
     }
+    if (!(await client.query('SELECT version FROM schema_migrations WHERE version=3')).rowCount) {
+      await client.query(readFileSync(new URL('../migrations/003-director.sql', import.meta.url), 'utf8'));
+      await client.query('INSERT INTO schema_migrations VALUES (3)');
+    }
+    if (!(await client.query('SELECT version FROM schema_migrations WHERE version=4')).rowCount) {
+      await client.query(readFileSync(new URL('../migrations/004-journal.sql', import.meta.url), 'utf8'));
+      await client.query('INSERT INTO schema_migrations VALUES (4)');
+    }
     const journey = config.route.map(s => s.id).join(',');
     if (journey === 'start,town,town-2,town-3,town-4,home') {
       const {rows: [route]} = await client.query("SELECT string_agg(id, ',' ORDER BY position) AS ids FROM route_stops");

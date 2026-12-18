@@ -5,6 +5,7 @@ if (location.protocol === 'file:') {
 }
 let routeState;
 let tripFrame;
+let clockOffset = 0;
 function centerMap(stop) {
   if (!routeState || byId('map').hidden) return;
   const viewport = byId('map-viewport');
@@ -16,11 +17,13 @@ function centerMap(stop) {
     viewport.scrollHeight * stop.y / 100 - viewport.clientHeight / 2);
 }
 function centerOnCurrent() {
-  if (routeState) centerMap(routeState.route[routeState.current]);
+  if (routeState) centerMap(ridePosition(routeState,Date.now()+clockOffset));
 }
 function parkBus() {
   cancelAnimationFrame(tripFrame);
   if (!routeState) return;
+  if (routeState.travel) return animateTravel();
+  byId('map-trip-status').hidden = true;
   const stop = routeState.route[routeState.current];
   byId('bus').style.removeProperty('transform');
   byId('bus').style.left = stop.x + '%';
@@ -28,30 +31,41 @@ function parkBus() {
   centerOnCurrent();
 }
 document.addEventListener('visibilitychange', parkBus);
+function moveBus(point,parked = 0) {
+  const bus = byId('bus');
+  bus.style.transform = `translate(-${50+60*parked}%, calc(-${50+50*parked}% - ${6*parked}px)) scaleX(${point.facing})`;
+  bus.style.left = point.x + '%';
+  bus.style.top = point.y + '%';
+  centerMap(point);
+}
+
+function animateTravel() {
+  cancelAnimationFrame(tripFrame);
+  if (!routeState.travel) return parkBus();
+  const ticket = byId('map-trip-status');
+  ticket.hidden = false;
+  function frame() {
+    const point = ridePosition(routeState,Date.now()+clockOffset);
+    const destination = routeState.route[routeState.travel.to];
+    const label = point.opening ? uiText('map.opening','Шлагбаум открывается') :
+      point.remaining ? uiText('map.to','До станции') + ' «' + destination.name + '»' : uiText('map.arriving','Прибываем…');
+    if (byId('map-trip-caption').textContent !== label) byId('map-trip-caption').textContent = label;
+    const time = formatRideTime(point.remaining);
+    if (byId('map-trip-time').textContent !== time) byId('map-trip-time').textContent = time;
+    moveBus(point,Math.max(0,1-5*point.progress));
+    if (point.remaining || point.opening) tripFrame = requestAnimationFrame(frame);
+  }
+  frame();
+}
+
 function drive(from,to) {
   cancelAnimationFrame(tripFrame);
-  const path = [[from.x,from.y],...(to.via || []),[to.x,to.y]];
-  const distances = [0];
-  for (let i=1; i<path.length; i++) {
-    const dx = (path[i][0] - path[i-1][0]) * 16/9;
-    const dy = path[i][1] - path[i-1][1];
-    distances.push(distances[i-1] + Math.hypot(dx,dy));
-  }
   const start = performance.now();
   function frame(now) {
     const t = Math.max(0,(now-start)/1800);
     if (t >= 1) return parkBus();
-    const distance = distances.at(-1) * t*t*(3-2*t);
-    const i = distances.findIndex(d => d > distance);
-    if (i < 1) return parkBus();
-    const part = (distance-distances[i-1]) / (distances[i]-distances[i-1]);
-    const [x,y] = path[i].map((end,k) => path[i-1][k] + part*(end-path[i-1][k]));
-    // Leave the flag, follow the painted road, then park beside the next flag.
-    const parked = Math.max(0,1 - 5 * Math.min(t,1-t));
-    byId('bus').style.transform = `translate(-${50+60*parked}%, calc(-${50+50*parked}% - ${6*parked}px))`;
-    byId('bus').style.left = x + '%';
-    byId('bus').style.top = y + '%';
-    centerMap({x,y});
+    const point = positionAlongRoute(from,to,t*t*(3-2*t));
+    moveBus(point,Math.max(0,1-5*Math.min(t,1-t)));
     tripFrame = requestAnimationFrame(frame);
   }
   tripFrame = requestAnimationFrame(frame);
@@ -121,15 +135,15 @@ function renderStory() {
   const past = reading < routeState.current;
   const task = line === stop.dialogue.length;
   byId('next-line').hidden = task || (!stop.task && line === stop.dialogue.length-1);
-  byId('next-line').textContent = line === stop.dialogue.length-1 ? 'К заданию' : 'Далее';
+  byId('next-line').textContent = line === stop.dialogue.length-1 ? uiText('story.taskButton','К заданию') : uiText('story.next','Далее');
   if (!task) {
     byId('dialogue').replaceChildren(element('p',stop.dialogue[line]));
     return;
   }
   const card = element('div',undefined,'story-task');
-  card.append(element('h3',past ? 'Прошедшее задание' : 'Задание'),element('p',stop.task.text));
+  card.append(element('h3',past ? uiText('story.past','Прошедшее задание') : uiText('story.task','Задание')),element('p',stop.task.text));
   if (stop.task.url) {
-    const link = element('a','Открыть задание');
+    const link = element('a',uiText('story.openTask','Открыть задание'));
     link.href = stop.task.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -150,8 +164,8 @@ function openStop(index) {
   if (index === 0) dialog.dataset.scene = 'start';
   else if (speaker) dialog.dataset.scene = stop.portrait;
   else delete dialog.dataset.scene;
-  byId('stop-name').textContent = speaker || stop.name;
-  dialog.querySelector('.quiet').textContent = dialog.dataset.scene ? '← К карте' : 'Закрыть';
+  byId('stop-name').textContent = stop.speaker || speaker || stop.name;
+  dialog.querySelector('.quiet').textContent = dialog.dataset.scene ? uiText('story.back','← К карте') : uiText('story.close','Закрыть');
   byId('portrait').dataset.guide = stop.portrait || 'bus';
   byId('start-error').hidden = true;
   renderStory();
@@ -183,13 +197,14 @@ for (const viewport of [byId('map-viewport'),byId('room-viewport')]) {
   viewport.addEventListener('lostpointercapture', () => { dragOrigin = undefined; });
 }
 function renderRoute(state, continuous) {
-  const previous = routeState?.current;
+  const previousState = routeState;
+  const previous = previousState?.current;
+  if (state.travel) clockOffset = state.travel.serverNow-Date.now();
   routeState = state;
   if (state.treeReceived) byId('start-error').hidden = true;
-  if (previous === state.current) return;
   const stop = state.route[state.current];
   const bus = byId('bus');
-  bus.alt = 'Автобус: ' + stop.name;
+  bus.alt = uiText('map.bus','Автобус') + ': ' + (state.travel ? state.route[state.travel.to].name : stop.name);
   bus.hidden = false;
   byId('show-current').hidden = false;
   const stops = byId('stops');
@@ -211,6 +226,7 @@ function renderRoute(state, continuous) {
   for (const [index,marker] of Array.from(stops.children).entries()) {
     marker.disabled = index > state.current;
     const label = marker.querySelector('.map-label');
+    label.textContent = state.route[index].name;
     if (index === state.current) {
       marker.setAttribute('aria-current','step');
       label.id = 'current';
@@ -220,13 +236,22 @@ function renderRoute(state, continuous) {
     }
   }
   if (byId('stop-dialog').open) {
+    const openStop = state.route[reading];
+    byId('stop-name').textContent = openStop.speaker || citySpeakers.get(openStop.portrait) || openStop.name;
+    const dialog = byId('stop-dialog');
+    dialog.querySelector('.quiet').textContent = dialog.dataset.scene ? uiText('story.back','← К карте') : uiText('story.close','Закрыть');
+    if (JSON.stringify(previousState?.route[reading]) !== JSON.stringify(openStop) ||
+        JSON.stringify(previousState?.texts) !== JSON.stringify(state.texts)) renderStory();
     const taskHeading = byId('dialogue').querySelector('h3');
-    if (taskHeading && reading < state.current) taskHeading.textContent = 'Прошедшее задание';
+    if (taskHeading && reading < state.current) taskHeading.textContent = uiText('story.past','Прошедшее задание');
   }
-  if (continuous && previous + 1 === state.current && !document.hidden && !byId('map').hidden &&
+  placeBarrier(byId('map-barrier'),state);
+  if (state.travel) animateTravel();
+  else if (!previousState?.travel && continuous && previous + 1 === state.current && !document.hidden && !byId('map').hidden &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches) drive(state.route[previous],stop);
-  else parkBus();
+  else if (previous !== state.current || previousState?.travel) parkBus();
 }
+
 let selectedZone, category;
 const preview = new Map();
 const shelf = byId('catalog-dialog');
@@ -239,8 +264,18 @@ function openCatalog(zone) {
   byId('catalog-wallet').open = false;
   byId('zone-name').textContent = zone.name;
   const choices = routeState.items.filter(item => item.zone === zone.id);
+  renderCategories(choices,true);
+  renderCatalog(routeState);
+  shelf.showModal();
+  placeConnectionStatus();
+  byId('categories').scrollTop = byId('catalog').scrollTop = 0;
+}
+function renderCategories(choices,reset = false) {
   const categories = [...new Set(choices.map(item => item.category))];
-  category = categories[0];
+  const previous = Array.from(byId('categories').children,tab=>tab.dataset.name);
+  if (!reset && JSON.stringify(previous) === JSON.stringify(categories)) return;
+  const index = reset ? 0 : Math.max(0,previous.indexOf(category));
+  category = categories[index] || categories[0];
   byId('categories').replaceChildren(...categories.map(name => {
     const tab = element('button');
     tab.type = 'button';
@@ -256,15 +291,13 @@ function openCatalog(zone) {
     return tab;
   }));
   byId('catalog').replaceChildren();
-  renderCatalog(routeState);
-  shelf.showModal();
-  placeConnectionStatus();
-  byId('categories').scrollTop = byId('catalog').scrollTop = 0;
 }
 function renderCatalog(state) {
   const focused = document.activeElement;
   const zone = state.zones.find(z => z.id === selectedZone);
   const items = state.items.filter(i => i.zone === zone.id);
+  byId('zone-name').textContent = zone.name;
+  renderCategories(items);
   const bought = new Set(state.purchased);
   const occupied = new Set(items.filter(i => bought.has(i.id)).map(i => i.slot));
   for (const slot of occupied) preview.delete(slot);
@@ -273,7 +306,7 @@ function renderCatalog(state) {
   byId('all-balances').replaceChildren(...Array.from(byId('balances').children,li => li.cloneNode(true)));
   const options = items.filter(i => i.category === category);
   const single = options.length > 1 && options.every(i => i.slot === options[0].slot);
-  byId('rule').textContent = single ? 'Только один вариант' : 'Можно выбрать несколько';
+  byId('rule').textContent = single ? uiText('catalog.one','Только один вариант') : uiText('catalog.many','Можно выбрать несколько');
   for (const button of byId('categories').children) {
     button.setAttribute('aria-pressed',String(button.dataset.name === category));
   }
@@ -299,10 +332,11 @@ function renderCatalog(state) {
       };
       catalog.append(card);
     }
+    card.querySelector('.product-info strong').textContent = item.name;
     card.disabled = locked;
     card.setAttribute('aria-pressed',String(chosen || owned));
-    card.querySelector('.product-status').textContent = owned ? '✓ В квартире' : locked ? 'Место занято' :
-      chosen ? 'Убрать из просмотра' : 'Примерить';
+    card.querySelector('.product-status').textContent = owned ? uiText('catalog.owned','✓ В квартире') : locked ? uiText('catalog.locked','Место занято') :
+      chosen ? uiText('catalog.unpreview','Убрать из просмотра') : uiText('catalog.preview','Примерить');
   }
   const displayed = items.filter(i => bought.has(i.id) || preview.get(i.slot) === i.id);
   const detail = byId('detail-decor');
@@ -345,9 +379,10 @@ function renderRoom(state) {
       button.dataset.zone = zone.id;
       button.setAttribute('aria-haspopup','dialog');
       button.append(element('span',zone.name,'map-label'));
-      button.onclick = () => openCatalog(zone);
+      button.onclick = () => openCatalog(routeState.zones.find(current => current.id === zone.id));
       byId('room-zones').append(button);
     }
+    button.querySelector('.map-label').textContent = zone.name;
   }
   byId('decor').replaceChildren(...layers);
   if (shelf.open) renderCatalog(state);
@@ -385,6 +420,7 @@ new ResizeObserver(() => {
     (roomViewport.scrollHeight - roomViewport.clientHeight) / 2);
 }).observe(roomViewport);
 const refresh = synchronize((state,continuous) => {
+  applyTextState(state);
   byId('map-img').src = '/media/' + state.images.map;
   byId('room-img').src = '/media/' + state.images.apartment;
   renderBalances(state.teams);
@@ -392,11 +428,17 @@ const refresh = synchronize((state,continuous) => {
   renderRoom(state);
   const call = byId('call');
   if (!state.finale.call) call.replaceChildren();
-  else if (call.firstElementChild?.getAttribute('href') !== state.finale.call) {
-    const link = element('a',undefined,'button');
-    link.append(element('span','Открыть общий звонок'),element('span','Звонок','short-call'));
-    link.setAttribute('aria-label','Открыть общий звонок');
-    link.href = state.finale.call; link.target = '_blank'; link.rel = 'noopener noreferrer';
-    call.replaceChildren(link);
+  else {
+    let link = call.firstElementChild;
+    if (!link) {
+      link = element('a',undefined,'button');
+      link.append(element('span'),element('span',undefined,'short-call'));
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+      call.append(link);
+    }
+    link.children[0].textContent = uiText('final.call','Открыть общий звонок');
+    link.children[1].textContent = uiText('final.callShort','Звонок');
+    link.setAttribute('aria-label',uiText('final.call','Открыть общий звонок'));
+    link.href = state.finale.call;
   }
 });

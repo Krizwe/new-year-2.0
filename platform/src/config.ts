@@ -11,7 +11,7 @@ interface Stop {
 }
 interface Team { id: string; name: string }
 interface Zone extends Team { team: string }
-interface Item extends Team { zone: string; category: string; slot: string; price: number; decoration: string; x: number; y: number }
+interface Item extends Team { zone: string; category: string; slot: string; price: number; decoration: string; x: number; y: number; requires?: string[] }
 export interface GameConfig {
   title: string; images: {map: string; apartment: string}; route: Stop[]; teams: Team[];
   zones: Zone[]; items: Item[]; finale: {video: string; call: string};
@@ -86,6 +86,29 @@ export function loadConfig(path = process.env.GAME_CONFIG || defaultPath): GameC
     string(item.decoration, field + '.decoration');
     check(Number.isSafeInteger(item.price) && item.price > 0 && item.price <= 2147483647, field + '.price');
     for (const n of [item.x, item.y]) check(Number.isFinite(n) && n >= 0 && n <= 100, field + ': координаты');
+    if (item.requires !== undefined) {
+      check(Array.isArray(item.requires) && new Set(item.requires).size === item.requires.length &&
+        item.requires.every(id => typeof id === 'string' && config.items.some(required => required.id === id)), field + '.requires');
+    }
+  }
+  // An item cannot require itself, a mutually exclusive variant, or a chain containing either.
+  for (const item of config.items) {
+    const installedSlots = new Map<string,string>([[item.zone + '/' + item.slot,item.id]]);
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+    function visit(id: string) {
+      check(!visiting.has(id),'items.'+item.id+'.requires');
+      if (visited.has(id)) return;
+      const required = config.items.find(other => other.id === id)!;
+      const slot = required.zone + '/' + required.slot;
+      check(!installedSlots.has(slot) || installedSlots.get(slot) === id,'items.'+item.id+'.requires: несовместимые места');
+      installedSlots.set(slot,id);
+      visiting.add(id);
+      for (const nested of required.requires ?? []) visit(nested);
+      visiting.delete(id);
+      visited.add(id);
+    }
+    visit(item.id);
   }
   obj(config.finale, 'finale');
   if (typeof config.finale.video === 'string' && config.finale.video.includes('://'))

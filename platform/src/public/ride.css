@@ -1,0 +1,25 @@
+.road-barrier {
+  position:absolute; width:clamp(22px,3.8cqw,54px); height:clamp(12px,1.8cqw,26px);
+  transform:translate(-50%,-55%); z-index:2; pointer-events:none; filter:drop-shadow(1px 2px 1px #232b2b66);
+}
+.road-barrier::before {
+  content:""; position:absolute; left:0; bottom:0; width:12%; height:100%;
+  border-radius:2px; background:linear-gradient(90deg,#aeb3b1,#e8eee8 40%,#5f6b6a);
+}
+.road-barrier span {
+  position:absolute; bottom:70%; left:6%; width:96%; height:21%; border-radius:2px;
+  background:repeating-linear-gradient(90deg,#fff1d2 0 15%,#ba3630 15% 30%);
+  border:1px solid #783e35; transform-origin:0 50%; transition:transform .8s ease-in-out;
+}
+.road-barrier.is-open span {transform:rotate(-78deg)}
+#map-trip-status {
+  position:absolute; z-index:2; top:4.7rem; left:50%; transform:translateX(-50%);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.3rem .7rem;
+  width:max-content; max-width:calc(100% - 2rem); padding:.45rem .8rem; border:1px solid #ba9a5c;
+  border-radius:.6rem; color:#fff1cc; background:#1d3e32ee; box-shadow:0 2px 8px #13291e66;
+  font:600 1rem/1.2 Georgia,serif; pointer-events:none;
+}
+#map-trip-status strong {font-variant-numeric:tabular-nums;font:700 1.25rem/1.1 system-ui,sans-serif}
+#map #bus {z-index:3}
+@media(max-width:500px){#map-trip-status{font-size:.86rem;gap:.2rem .4rem;top:4.1rem}}
+@media(prefers-reduced-motion:reduce){.road-barrier span{transition:none}}

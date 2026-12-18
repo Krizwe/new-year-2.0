@@ -11,3 +11,5 @@ document.getElementById('login').addEventListener('submit', async event => {
   } catch (error) { document.getElementById('error').textContent = error.message; }
   finally { button.disabled = false; }
 });
+
+fetch('/api/state',{cache:'no-store'}).then(reply=>reply.ok?reply.json():null).then(state=>{if(state) applyTextState(state);}).catch(()=>{});
