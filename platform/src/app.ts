@@ -2,7 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFileSync, createReadStream, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { mediaDir, type GameConfig } from './config.ts';
-import { pool } from './db.ts';
+import { readStudio,presence,archiveJournal } from './studio.ts';
+import { pool,gameQuery,practicePath,rehearsal } from './db.ts';
 import { readJournal } from './journal.ts';
 import { session, loginAdmin, logout, sessionCookie } from './auth.ts';
 import { applyCommand, HttpError, readState, readContent, visitStart } from './game.ts';
@@ -57,7 +58,7 @@ export function createApp(config: GameConfig, basePath = '') {
   function asset(url: string, file: URL | string, type: string) {
     assets.set(url, {type, data:readFileSync(file)});
   }
-  for (const name of ['style.css','director.css','journal.css','ride.css','texts.js','ride.js','journal.js','landing.css','map.css','nutcracker.css','catalog.css','decor.js','play.js','admin.js','login.js','sync.js']) {
+  for (const name of ['studio.js','broadcast.js','studio.css','style.css','director.css','journal.css','ride.css','texts.js','ride.js','journal.js','landing.css','map.css','nutcracker.css','catalog.css','decor.js','play.js','admin.js','login.js','sync.js']) {
     asset('/public/' + name,new URL('./public/' + name,import.meta.url),name.endsWith('.css')?'text/css':'text/javascript');
   }
   for (const name of ['cover-map','cover-room','cover-pine','cover-snow','cover-grain','cover-paper','map-bus',
@@ -73,23 +74,32 @@ export function createApp(config: GameConfig, basePath = '') {
   const attempts = new Map<string,number>();
   const reset = setInterval(() => attempts.clear(),60000);
   reset.unref();
-  const server = createServer(async (req, res) => {
+  const server = createServer((req,res)=>{
+    const practice = Boolean(practicePath) && (req.url||'').startsWith(basePath+practicePath+'/');
+    rehearsal.run(practice,()=>serve(req,res,basePath+(practice?practicePath:'')));
+  });
+  async function serve(req:IncomingMessage,res:ServerResponse,prefix:string) {
     const requestPath = req.url?.split('?')[0] || '/';
+    res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     try {
-      if (basePath && requestPath === basePath && (req.method === 'GET' || req.method === 'HEAD')) {
-        res.writeHead(308,{Location:basePath + '/' + (req.url?.slice(requestPath.length) || '')}).end(); return;
+      if (prefix && requestPath === prefix && (req.method === 'GET' || req.method === 'HEAD')) {
+        res.writeHead(308,{Location:prefix + '/' + (req.url?.slice(requestPath.length) || '')}).end(); return;
       }
-      if (basePath && !requestPath.startsWith(basePath + '/')) throw new HttpError(404,'Страница не найдена.');
-      const path = requestPath.slice(basePath.length);
+      if (prefix && !requestPath.startsWith(prefix + '/')) throw new HttpError(404,'Страница не найдена.');
+      const path = requestPath.slice(prefix.length);
       if (req.method === 'GET' || req.method === 'HEAD') {
         if (path === '/api/health') {
           try { await pool.query('SELECT 1'); json(res,200,{database:'ok'}); }
           catch { json(res,503,{database:'unavailable'}); }
           return;
         }
-        if (path === '/api/state') { json(res,200,await readState(config,basePath)); return; }
+        if (path === '/api/admin/studio' || path.startsWith('/api/admin/archive/')) {
+          if (!await session(req.headers.cookie)) throw new HttpError(401,'Войдите в панель администратора.');
+          json(res,200,path==='/api/admin/studio'?await readStudio(config,basePath):await archiveJournal(path.split('/').pop()!));return;
+        }
+        if (path === '/api/state') { res.setHeader('X-Game-Time',Date.now()); json(res,200,await readState(config,prefix)); return; }
         if (path === '/api/admin/journal') {
           if (!await session(req.headers.cookie)) throw new HttpError(401,'Войдите в панель администратора.');
           json(res,200,await readJournal(config)); return;
@@ -99,7 +109,7 @@ export function createApp(config: GameConfig, basePath = '') {
           json(res,200,await readContent(config)); return;
         }
         if (path === '/api/finale/video') {
-          const gate = await pool.query('SELECT video_open FROM game WHERE id=1');
+          const gate = await gameQuery('SELECT video_open FROM game WHERE id=1');
           if (!gate.rows[0]?.video_open) throw new HttpError(404,'Ролик закрыт.');
           if (config.finale.video.includes('://')) {
             res.writeHead(302,{Location:config.finale.video}).end(); return;
@@ -107,14 +117,17 @@ export function createApp(config: GameConfig, basePath = '') {
           video(req,res,config.finale.video); return;
         }
         if (path === '/admin' && !await session(req.headers.cookie)) {
-          res.writeHead(303,{Location:basePath + '/login'}).end(); return;
+          res.writeHead(303,{Location:prefix + '/login'}).end(); return;
         }
         const file = assets.get(path);
         if (file) { res.writeHead(200,{'Content-Type':file.type}).end(file.data); return; }
       } else if (req.method === 'POST') {
+        if (path === '/api/presence') {
+          await presence(await body(req));json(res,200,{ok:true});return;
+        }
         if (path === '/api/start') {
-          await body(req);
-          await visitStart(config);
+          const data=await body(req);
+          await visitStart(config,data.generation);
           json(res,200,{ok:true}); return;
         }
         if (path === '/api/login') {
@@ -149,7 +162,7 @@ export function createApp(config: GameConfig, basePath = '') {
       if (!(error instanceof HttpError)) console.error(error);
       json(res,error instanceof HttpError ? error.status : 500,{error:error instanceof HttpError ? error.message : 'Ошибка сервера.'});
     }
-  });
+  }
   server.once('close',() => clearInterval(reset));
   return server;
 }

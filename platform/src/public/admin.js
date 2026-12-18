@@ -2,7 +2,7 @@
 const byId = id => document.getElementById(id);
 let state, busy = false, clockOffset = 0, rideFrame;
 let activePanel = 'route-panel';
-const pendingKey = 'ny-pending-command';
+const pendingKey = 'ny-pending-command:'+location.pathname;
 let pending = JSON.parse(sessionStorage.getItem(pendingKey) || 'null');
 let content = [], selectedField, contentRequest = 0;
 const drafts = new Map();
@@ -95,6 +95,7 @@ function controls() {
   }
   updateEditorControls();
   journalControls();
+  studioControls(locked);
 }
 
 function stopStatus(index) {
@@ -155,7 +156,7 @@ function animateRide() {
     byId('ride-progress').value = point.progress*100;
     const phase = point.opening?'Открываем шлагбаум':point.remaining?'Автобус едет по маршруту':'Ожидаем подтверждение прибытия';
     if (byId('ride-phase').textContent !== phase) byId('ride-phase').textContent = phase;
-    if (point.opening || point.remaining) rideFrame = requestAnimationFrame(tick);
+    if (!state.studio.paused && (point.opening || point.remaining)) rideFrame = requestAnimationFrame(tick);
   }
   tick();
 }
@@ -169,15 +170,23 @@ function renderMoney(teams) {
 }
 
 const refresh = synchronize(data => {
+  const changed=state && data.generation!==state.generation;
+  if (changed) {
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    if (pending && !busy) clearPending();
+    drafts.clear();
+    result('Загружена другая игра. Проверьте текущий этап.');
+  }
   state = data;
   if (data.travel) clockOffset = data.travel.serverNow-Date.now();
   applyTextState(data);
   byId('live-badge').classList.add('online');
-  byId('live-badge').lastChild.textContent = ' В эфире';
+  byId('live-badge').lastChild.textContent = data.studio.rehearsal?' Репетиция':' В эфире';
   renderMoney(data.teams);
   options(byId('credit').elements.team,data.teams);
   filterItems();
   renderRoute();
+  renderStudio(changed);
   controls();
   if (activePanel === 'text-panel') void fetchContent();
   if (activePanel === 'journal-panel') void loadJournal();
@@ -186,7 +195,7 @@ new MutationObserver(() => {
   if (!state) return;
   const online = !byId('connection').textContent;
   byId('live-badge').classList.toggle('online',online);
-  byId('live-badge').lastChild.textContent = online ? ' В эфире' : ' Нет связи';
+  byId('live-badge').lastChild.textContent = online ? (state.studio.rehearsal?' Репетиция':' В эфире') : ' Нет связи';
 }).observe(byId('connection'),{childList:true,characterData:true,subtree:true});
 
 function clearPending() {
@@ -197,9 +206,9 @@ function result(message,error = false) {
   byId('result').dataset.error = String(error);
 }
 async function submit(command) {
-  if (busy || (!command && !pending)) return false;
+  if (busy || (pending && command) || (!command && !pending)) return false;
   if (!pending) {
-    pending = {...command,requestId:crypto.randomUUID()};
+    pending = {...(state.generation?{generation:state.generation}:{}),...command,requestId:crypto.randomUUID()};
     sessionStorage.setItem(pendingKey, JSON.stringify(pending));
   }
   busy = true; controls();

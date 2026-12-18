@@ -12,11 +12,15 @@
   <script defer src="public/sync.js"></script>
   <script defer src="public/journal.js"></script>
   <script defer src="public/admin.js"></script>
+  <link rel="stylesheet" href="public/studio.css">
+  <script defer src="public/studio.js"></script>
 </head>
 <body class="director">
 <header class="director-header">
   <div class="director-brand"><span class="brand-mark" aria-hidden="true">❄</span><div><strong>Режиссёрская</strong><small data-text="game.title">Новогоднее путешествие</small></div></div>
   <div class="header-links">
+    <a class="header-link" id="switch-mode" hidden></a>
+    <button id="pause-all" disabled>Пауза</button>
     <span id="live-badge" class="live-badge"><span aria-hidden="true"></span>Подключение</span>
     <a class="header-link" href="./" target="_blank" rel="noopener">Экран участника ↗</a>
     <button class="header-link" id="logout" type="button">Выйти</button>
@@ -30,6 +34,10 @@
       <button type="button" class="section-tab" data-panel="journal-panel"><span aria-hidden="true">☷</span> Журнал операций</button>
       <button type="button" class="section-tab" data-panel="text-panel"><span aria-hidden="true">✎</span> Редактор текстов</button>
       <button type="button" class="section-tab" data-panel="final-panel"><span aria-hidden="true">▣</span> Финал</button>
+      <button class="section-tab" data-panel="post-panel"><span>✉</span> Новогодняя почта</button>
+      <button class="section-tab" data-panel="plan-panel"><span>☑</span> Сценарий</button>
+      <button class="section-tab" data-panel="ready-panel"><span>◉</span> Готовность</button>
+      <button class="section-tab" data-panel="control-panel"><span>⚙</span> Управление игрой</button>
     </nav>
     <div class="sidebar-journey">
       <small>Текущая станция</small><strong id="sidebar-stop">Загрузка…</strong>
@@ -39,8 +47,9 @@
   </aside>
   <main class="director-main">
     <div class="director-notices"><p id="connection" role="status">Загружаем состояние игры…</p><p id="result" role="status"></p><button id="retry" hidden>Повторить отправку</button></div>
+    <div id="paused-banner" hidden>Игра приостановлена. Таймеры и автобус остановлены.</div>
     <section id="route-panel" class="director-panel">
-      <div class="panel-heading"><div><h1>Управление маршрутом</h1><p>Общий автобус и четыре сказочные остановки</p></div><span class="stage-pill" id="route-status">Загрузка…</span></div>
+      <div class="panel-heading"><div><h1>Пульт режиссёра</h1><p id="show-time">Управление маршрутом</p></div><div class="tools"><button id="online-count" class="secondary-action" data-open-panel="ready-panel">Онлайн · —</button><span class="stage-pill" id="route-status">Загрузка…</span></div></div>
       <div class="route-layout">
         <article class="director-card map-card">
           <div class="card-heading"><h2>Карта путешествия</h2><a href="./#map" target="_blank" rel="noopener">В полный экран ↗</a></div>
@@ -51,6 +60,12 @@
             <img src="public/map-bus.webp" id="director-bus" alt="Общий автобус" hidden>
           </div>
           <div class="map-legend"><span><i class="legend-dot current-dot"></i>Автобус</span><span><i class="legend-dot done-dot"></i>Пройдено</span><span><i class="legend-dot next-dot"></i>Впереди</span><span class="map-gate-legend"><i></i>Шлагбаум</span></div>
+          <div class="tools cues">
+            <button class="primary-action" data-open-panel="post-panel">✉ Открытка</button>
+            <button class="secondary-action" id="invite-map">На карту</button>
+            <button class="secondary-action" id="invite-room">В квартиру</button>
+            <button class="secondary-action" id="store-toggle">Магазин</button>
+          </div>
         </article>
         <article class="director-card journey-card">
           <div class="card-heading"><h2>Управление рейсом</h2><span class="gate-label" id="gate-label">Проезд закрыт</span></div>
@@ -82,13 +97,23 @@
           <p id="arrival-hint" hidden>Все станции пройдены. Можно открыть финал.</p>
         </article>
       </div>
-      <article class="director-card route-list-card">
-        <div class="card-heading"><h2>Остановки</h2><span id="route-count" class="minor"></span></div>
-        <ol id="route-list" class="route-list"></ol>
+      <article class="director-card contest-line">
+        <div><small>Таймер конкурса</small><strong id="contest">00:00</strong></div>
+        <label id="timer-input">Минуты <input id="timer-length" type="number" value="5" min="1" max="120"></label>
+        <div class="tools">
+          <button class="primary-action" id="timer-go">Запустить</button>
+          <button class="secondary-action" id="timer-add">+1 мин</button>
+          <button class="secondary-action" id="timer-end">Завершить</button>
+          <button class="text-button" id="station-plan">Сценарий станции →</button>
+        </div>
       </article>
       <article class="director-card quick-balances">
         <div class="card-heading"><h2>Командные балансы</h2><button type="button" class="text-button" data-open-panel="money-panel">Начислить снежинки →</button></div>
         <ul class="balances" id="balances"></ul>
+      </article>
+      <article class="director-card route-list-card">
+        <div class="card-heading"><h2>Остановки</h2><span id="route-count" class="minor"></span></div>
+        <ol id="route-list" class="route-list"></ol>
       </article>
     </section>
     <section id="money-panel" class="director-panel" hidden>
@@ -157,9 +182,81 @@
     <section id="final-panel" class="director-panel" hidden>
       <div class="panel-heading"><div><h1>Финал праздника</h1><p>Управление телевизором и общим звонком</p></div></div>
       <div class="double-cards">
-        <article class="director-card final-card"><img src="public/tv-detail.webp" alt="Советский телевизор"><div><h2>Поздравление</h2><p>Разрешить просмотр видео на телевизоре в квартире.</p><button id="openVideo" class="primary-action" disabled>Открыть поздравление</button></div></article>
-        <article class="director-card final-card"><img src="public/cover-room.webp" alt="Общая квартира"><div><h2>Общий звонок</h2><p>Показать участникам кнопку подключения к звонку.</p><button id="openCall" class="primary-action" disabled>Открыть общий звонок</button><button class="text-button" data-edit-field="finale.call">Изменить ссылку →</button></div></article>
+        <article class="director-card final-card"><img src="public/tv-detail.webp" alt="Советский телевизор"><div><h2>Поздравление</h2><p>Разрешить просмотр видео на телевизоре в квартире.</p><button id="openVideo" class="primary-action" disabled>Открыть поздравление</button><button class="secondary-action" id="close-video" hidden>Закрыть поздравление</button></div></article>
+        <article class="director-card final-card"><img src="public/cover-room.webp" alt="Общая квартира"><div><h2>Общий звонок</h2><p>Показать участникам кнопку подключения к звонку.</p><button id="openCall" class="primary-action" disabled>Открыть общий звонок</button><button class="secondary-action" id="close-call" hidden>Скрыть звонок</button><button class="text-button" data-edit-field="finale.call">Изменить ссылку →</button></div></article>
       </div>
+    </section>
+    <section id="post-panel" class="director-panel" hidden>
+      <div class="panel-heading"><h1>Новогодняя почта</h1></div>
+      <div class="double-cards">
+        <article class="director-card stack">
+          <h2>Открытка всем участникам</h2>
+          <label>Шаблон<select id="template"></select></label>
+          <label>Сообщение<textarea id="message" maxlength="500"></textarea></label>
+          <label>Кнопка на открытке<select id="target"><option value="">Только «Прочитано»</option><option value="map">На карту</option><option value="room">В квартиру</option><option value="home">На главную</option></select></label>
+          <p>Новая открытка заменит предыдущую. Участники сами выбирают, перейти ли по приглашению.</p>
+          <button class="primary-action" id="send-card">Отправить всем</button>
+        </article>
+        <article class="stack">
+          <div class="winter-letter"><small>❄　Новогодняя почта　❄</small><h2>Друзья, вам открытка!</h2><p id="proof"></p><strong id="proof-link"></strong></div>
+          <div class="director-card stack"><h2>Сейчас на экранах</h2><p id="sent"></p><strong id="delivery"></strong><button class="secondary-action" id="withdraw">Снять с экранов</button></div>
+        </article>
+      </div>
+    </section>
+    <section id="plan-panel" class="director-panel" hidden>
+      <div class="panel-heading"><div><h1>Сценарий ведущего</h1><p>Эти заметки видят только организаторы.</p></div></div>
+      <form class="double-cards" id="plan-form">
+        <article class="director-card stack">
+          <label>Остановка<select id="plan-stop"></select></label>
+          <label>Что сказать<textarea maxlength="1600" id="speech"></textarea></label>
+          <label>Правила и материалы<textarea maxlength="1600" id="rules"></textarea></label>
+        </article>
+        <article class="director-card stack">
+          <h2>План станции</h2>
+          <label>Продолжительность, мин<input type="number" id="plan-time" min="1" max="180" required></label>
+          <label>Рекомендуемая награда, ❄<input type="number" id="reward" min="0" max="1000000" required></label>
+          <div id="checklist"></div>
+          <button class="primary-action" id="save-plan">Сохранить сценарий и отметки</button>
+          <p id="plan-status"></p>
+          <button type="button" class="secondary-action" data-open-panel="route-panel">К пульту</button>
+        </article>
+      </form>
+    </section>
+    <section id="ready-panel" class="director-panel" hidden>
+      <div class="panel-heading"><h1>Готовность к эфиру</h1></div>
+      <div class="double-cards">
+        <article class="director-card stack"><h2>Перед началом</h2><div id="checks"></div><p>Проверяем настройки и признаки тестовых данных. Откройте звонок и видео на репетиции, чтобы проверить воспроизведение.</p></article>
+        <article class="stack">
+          <div class="director-card stack"><h2>Экраны участников</h2><div id="counts"></div><p>Считаем браузеры. Несколько вкладок в одном браузере считаются одним устройством. Потеря связи отмечается через 25 секунд, запись исчезает из сводки через 5 минут.</p></div>
+          <div class="director-card stack"><h2>Репетиция</h2><p>Отдельные балансы, маршрут, тексты, открытки и журнал. Ссылку передавайте только участникам репетиции.</p><a id="practice-link" target="_blank" rel="noopener">Экран репетиции ↗</a><button class="secondary-action" id="copy-invite">Скопировать ссылку на репетицию</button></div>
+        </article>
+      </div>
+    </section>
+    <section id="control-panel" class="director-panel" hidden>
+      <div class="panel-heading"><h1>Управление игрой</h1></div>
+      <div class="double-cards">
+        <article class="director-card stack">
+          <h2>Пауза и звук</h2>
+          <label>Текст на паузе<textarea id="intermission" maxlength="500">Дед Мороз проверяет мешок с подарками. Скоро продолжим наше путешествие!</textarea></label>
+          <button id="save-pause" class="primary-action">Сохранить текст паузы</button>
+          <div class="tools"><button id="music" class="secondary-action">Музыка</button><button id="effect" class="secondary-action">Искры и звон</button></div>
+          <p>Участники включают звук на своём устройстве. Во время видео музыка стихает.</p>
+        </article>
+        <article class="director-card stack">
+          <h2>Вернуться по маршруту</h2>
+          <label>Пройденная остановка<select id="back-stop"></select></label>
+          <p>Балансы и покупки сохранятся. Переезд и конкурс завершатся, финал закроется.</p>
+          <button class="secondary-action" id="back">Вернуть автобус</button>
+          <h2>Сохранить игру</h2>
+          <input id="save-label" placeholder="Название сохранения" aria-label="Название сохранения" maxlength="80">
+          <button class="primary-action" id="checkpoint">Создать контрольную точку</button>
+        </article>
+      </div>
+      <article class="director-card stack spaced"><h2>Сохранения и архивы</h2><p>Снимки создаются автоматически перед выездом, возвратом, восстановлением и новой игрой.</p><div id="archives"></div></article>
+      <article class="director-card stack danger-zone"><h2>Начать новую игру</h2>
+        <p>Сохраним предыдущую игру в архиве. Сбросятся маршрут, таймеры, декор, отметки, балансы и финал. Тексты, команды, сценарий и ссылки останутся.</p>
+        <button id="reset-game" class="danger">Начать новую игру…</button>
+      </article>
     </section>
   </main>
 </div>
@@ -194,4 +291,10 @@
     </form>
   </div>
 </dialog>
+<dialog id="decision"><form id="verify" class="stack">
+  <h2 id="decision-title"></h2><p id="consequences"></p>
+  <label id="phrase-label"><span id="phrase"></span><input id="verify-word" autocomplete="off"></label>
+  <div class="tools"><button id="approve" class="danger">Подтвердить</button><button id="decline" class="secondary-action" type="button">Отмена</button></div>
+</form></dialog>
+<dialog id="ledger"><h2>Архив журнала</h2><div id="ledger-rows"></div><form method="dialog"><button>Закрыть</button></form></dialog>
 </body></html>

@@ -1,4 +1,12 @@
 import pg from 'pg';
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+export const rehearsal = new AsyncLocalStorage<boolean>();
+export let practicePath = '';
+
+export function gameQuery(sql: string, args: unknown[] = []) {
+  return rehearsal.getStore() ? transaction(client=>client.query(sql,args)) : pool.query(sql,args);
+}
 import { readFileSync } from 'node:fs';
 import type { GameConfig } from './config.ts';
 
@@ -9,6 +17,7 @@ export async function transaction<T>(run: (client: pg.PoolClient) => Promise<T>)
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    if (rehearsal.getStore()) await client.query('SET LOCAL search_path TO ny_rehearsal');
     const result = await run(client);
     await client.query('COMMIT');
     return result;
@@ -19,8 +28,16 @@ export async function transaction<T>(run: (client: pg.PoolClient) => Promise<T>)
 }
 
 export async function initialize(config: GameConfig) {
+  await initializeGame(config);
+  const settings = await pool.query('SELECT invite FROM public.studio_settings');
+  practicePath = '/practice-' + settings.rows[0].invite;
+  await rehearsal.run(true,()=>initializeGame(config));
+}
+
+async function initializeGame(config: GameConfig) {
   await transaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(7200101)');
+    if (rehearsal.getStore()) await client.query('CREATE SCHEMA IF NOT EXISTS ny_rehearsal');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY)');
     const installed = await client.query('SELECT version FROM schema_migrations WHERE version=1');
     if (!installed.rowCount) {
@@ -44,6 +61,14 @@ export async function initialize(config: GameConfig) {
     if (!(await client.query('SELECT version FROM schema_migrations WHERE version=4')).rowCount) {
       await client.query(readFileSync(new URL('../migrations/004-journal.sql', import.meta.url), 'utf8'));
       await client.query('INSERT INTO schema_migrations VALUES (4)');
+    }
+    if (!(await client.query('SELECT version FROM schema_migrations WHERE version=5')).rowCount) {
+      await client.query(readFileSync(new URL('../migrations/005-studio.sql',import.meta.url),'utf8'));
+      if (rehearsal.getStore()) {
+        await client.query('ALTER TABLE operations DROP CONSTRAINT operations_actor_fkey, ADD FOREIGN KEY (actor) REFERENCES public.admins(login)');
+        await client.query('UPDATE game SET content_overrides=live.content_overrides, plans=live.plans FROM public.game live');
+      }
+      await client.query('INSERT INTO schema_migrations VALUES (5)');
     }
     const journey = config.route.map(s => s.id).join(',');
     if (journey === 'start,town,town-2,town-3,town-4,home') {

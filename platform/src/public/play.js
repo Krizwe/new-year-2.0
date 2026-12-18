@@ -53,7 +53,7 @@ function animateTravel() {
     const time = formatRideTime(point.remaining);
     if (byId('map-trip-time').textContent !== time) byId('map-trip-time').textContent = time;
     moveBus(point,Math.max(0,1-5*point.progress));
-    if (point.remaining || point.opening) tripFrame = requestAnimationFrame(frame);
+    if (!routeState.studio?.paused && (point.remaining || point.opening)) tripFrame = requestAnimationFrame(frame);
   }
   frame();
 }
@@ -76,7 +76,7 @@ function showInstructions() {
   byId('instructions').showModal();
   byId('instructions').scrollTop = 0;
   instructionsSeen = true;
-  try { localStorage.setItem('ny-instructions','seen'); } catch {}
+  try { localStorage.setItem('ny-instructions:'+location.pathname+':'+(routeState?.generation??0),'seen'); } catch {}
 }
 byId('help').onclick = showInstructions;
 function placeConnectionStatus() {
@@ -110,8 +110,8 @@ function navigate(event) {
     byId(section).querySelector('h1').focus({preventScroll:true});
     window.scrollTo(0,0);
   }
-  if (map) {
-    try { instructionsSeen ||= localStorage.getItem('ny-instructions') === 'seen'; } catch {}
+  if (map && routeState) {
+    try { instructionsSeen ||= localStorage.getItem('ny-instructions:'+location.pathname+':'+(routeState?.generation??0)) === 'seen'; } catch {}
     if (!instructionsSeen) showInstructions();
   }
 }
@@ -123,7 +123,7 @@ let reading, line;
 async function collectTree() {
   try {
     const reply = await fetch('api/start',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:'{}',signal:AbortSignal.timeout(6000)});
+      body:JSON.stringify({generation:routeState.generation}),signal:AbortSignal.timeout(6000)});
     if (!reply.ok) throw Error();
     await refresh();
   } catch {
@@ -385,6 +385,8 @@ function renderRoom(state) {
     button.querySelector('.map-label').textContent = zone.name;
   }
   byId('decor').replaceChildren(...layers);
+  byId('room-zones').hidden = state.studio?.shop===false;
+  if (state.studio?.shop===false && shelf.open) shelf.close();
   if (shelf.open) renderCatalog(state);
   if (state.finale.video !== lastVideo) {
     if (byId('video-dialog').open) byId('video-dialog').close();
@@ -420,12 +422,24 @@ new ResizeObserver(() => {
     (roomViewport.scrollHeight - roomViewport.clientHeight) / 2);
 }).observe(roomViewport);
 const refresh = synchronize((state,continuous) => {
+  if (routeState && state.generation!==routeState.generation) {
+    for (const modal of document.querySelectorAll('dialog[open]')) modal.close();
+    preview.clear();
+    instructionsSeen=false;
+    byId('room-zones').replaceChildren();
+    history.replaceState(null,'',location.pathname);
+    navigate();
+  }
+  if (reading>state.current && byId('stop-dialog').open) byId('stop-dialog').close();
   applyTextState(state);
   byId('map-img').src = 'media/' + state.images.map;
   byId('room-img').src = 'media/' + state.images.apartment;
   renderBalances(state.teams);
+  const firstView=!routeState;
   renderRoute(state,continuous);
+  if(firstView && location.hash==='#map') navigate();
   renderRoom(state);
+  if (state.studio) broadcast(state);
   const call = byId('call');
   if (!state.finale.call) call.replaceChildren();
   else {

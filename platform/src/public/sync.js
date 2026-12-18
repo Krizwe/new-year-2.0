@@ -1,4 +1,10 @@
 'use strict';
+let timeCorrection=0;
+function gameTime(state) {return state.studio?.paused || Date.now()+timeCorrection;}
+function contestTime(state) {
+  const timer=state.studio?.timer;
+  return timer?Math.max(0,Math.ceil((timer.left??(timer.until-gameTime(state)))/1000)):0;
+}
 function synchronize(render) {
   const status = document.getElementById('connection');
   let timer, busy = false, again = false, delay = 3000, version;
@@ -11,6 +17,8 @@ function synchronize(render) {
       const reply = await fetch('api/state', {cache:'no-store', signal:AbortSignal.timeout(6000)});
       if (!reply.ok) throw Error();
       const state = await reply.json();
+      const stamp=Number(reply.headers.get('X-Game-Time'));
+      if (stamp) timeCorrection=stamp-Date.now();
       if (version !== state.version) { render(state,continuous); version = state.version; }
       continuous = !document.hidden;
       status.textContent = '';

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="public/catalog.css">
   <script src="public/texts.js" defer></script><script src="public/ride.js" defer></script>
   <script src="public/sync.js" defer></script><script src="public/decor.js" defer></script><script src="public/play.js" defer></script>
+  <link rel="stylesheet" href="public/studio.css">
+  <script defer src="public/broadcast.js"></script>
 </head>
 <body>
 <main id="home" class="landing">
@@ -131,4 +133,13 @@
     <form method="dialog"><button data-text="final.close">Закрыть</button></form>
   </dialog>
 </main>
+<div id="broadcast-strip" hidden>
+  <span id="practice-tag" hidden>Репетиция</span>
+  <span id="contest-tag" hidden></span><span id="shop-tag" hidden>Магазин закрыт</span>
+  <button id="listen" hidden>Включить звук</button>
+</div>
+<dialog id="letter" class="winter-letter" aria-labelledby="letter-title">
+  <small>❄　Новогодняя почта　❄</small><h2 id="letter-title"></h2>
+  <p id="letter-text"></p><button id="follow">Перейти</button> <button id="dismiss">Прочитано</button>
+</dialog>
 </body></html>
