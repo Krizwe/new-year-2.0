@@ -1,11 +1,197 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Панель ведущего</title><link rel="stylesheet" href="/public/style.css"><script defer src="/public/sync.js"></script><script defer src="/public/admin.js"></script></head>
-<body><header><div class="bar"><a class="brand" href="/">Новогоднее путешествие</a><button class="quiet" id="logout">Выйти</button></div></header>
-<main><h1>Панель ведущего</h1><p id="connection" role="status">Загружаем состояние игры…</p>
-<p id="result" role="status"></p><button id="retry" hidden>Повторить отправку</button>
-<div class="layout"><div>
-<section class="panel"><h2>Маршрут</h2><p id="current"></p><button id="advance" disabled>Следующая остановка</button></section>
-<section class="panel"><h2>Начисление снежинок</h2><form id="credit"><label>Команда<select name="team"></select></label><label>Количество<input name="amount" type="number" min="1" max="2147483647" step="1" required></label><button disabled>Начислить</button></form></section>
-<section class="panel"><h2>Покупка</h2><form id="buy"><label>Предмет<select name="item"></select></label><p id="quote"></p><button disabled>Провести покупку</button></form></section>
-<section class="panel"><h2>Финал</h2><div class="actions"><button id="openVideo" disabled>Открыть поздравление</button><button id="openCall" disabled>Открыть общий звонок</button></div></section></div>
-<aside><h2>Снежинки команд</h2><ul class="balances" id="balances"></ul></aside></div></main></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Режиссёрская · Новогоднее путешествие</title>
+  <link rel="stylesheet" href="public/style.css">
+  <link rel="stylesheet" href="public/ride.css">
+  <link rel="stylesheet" href="public/director.css">
+  <link rel="stylesheet" href="public/journal.css">
+  <script defer src="public/texts.js"></script>
+  <script defer src="public/ride.js"></script>
+  <script defer src="public/sync.js"></script>
+  <script defer src="public/journal.js"></script>
+  <script defer src="public/admin.js"></script>
+</head>
+<body class="director">
+<header class="director-header">
+  <div class="director-brand"><span class="brand-mark" aria-hidden="true">❄</span><div><strong>Режиссёрская</strong><small data-text="game.title">Новогоднее путешествие</small></div></div>
+  <div class="header-links">
+    <span id="live-badge" class="live-badge"><span aria-hidden="true"></span>Подключение</span>
+    <a class="header-link" href="./" target="_blank" rel="noopener">Экран участника ↗</a>
+    <button class="header-link" id="logout" type="button">Выйти</button>
+  </div>
+</header>
+<div class="director-shell">
+  <aside class="director-sidebar">
+    <nav aria-label="Разделы режиссёрской">
+      <button type="button" class="section-tab" data-panel="route-panel" aria-current="page"><span aria-hidden="true">⌖</span> Маршрут</button>
+      <button type="button" class="section-tab" data-panel="money-panel"><span aria-hidden="true">❄</span> Снежинки и покупки</button>
+      <button type="button" class="section-tab" data-panel="journal-panel"><span aria-hidden="true">☷</span> Журнал операций</button>
+      <button type="button" class="section-tab" data-panel="text-panel"><span aria-hidden="true">✎</span> Редактор текстов</button>
+      <button type="button" class="section-tab" data-panel="final-panel"><span aria-hidden="true">▣</span> Финал</button>
+    </nav>
+    <div class="sidebar-journey">
+      <small>Текущая станция</small><strong id="sidebar-stop">Загрузка…</strong>
+      <div class="sidebar-meter"><span id="sidebar-progress"></span></div>
+      <small id="sidebar-count"></small>
+    </div>
+  </aside>
+  <main class="director-main">
+    <div class="director-notices"><p id="connection" role="status">Загружаем состояние игры…</p><p id="result" role="status"></p><button id="retry" hidden>Повторить отправку</button></div>
+    <section id="route-panel" class="director-panel">
+      <div class="panel-heading"><div><h1>Управление маршрутом</h1><p>Общий автобус и четыре сказочные остановки</p></div><span class="stage-pill" id="route-status">Загрузка…</span></div>
+      <div class="route-layout">
+        <article class="director-card map-card">
+          <div class="card-heading"><h2>Карта путешествия</h2><a href="./#map" target="_blank" rel="noopener">В полный экран ↗</a></div>
+          <div id="director-map" class="director-map" aria-label="Карта с текущим положением автобуса">
+            <img id="director-map-image" src="media/map.webp" alt="Зимняя карта путешествия">
+            <div id="director-markers" aria-hidden="true"></div>
+            <div class="road-barrier" id="director-barrier" hidden aria-hidden="true"><span></span></div>
+            <img src="public/map-bus.webp" id="director-bus" alt="Общий автобус" hidden>
+          </div>
+          <div class="map-legend"><span><i class="legend-dot current-dot"></i>Автобус</span><span><i class="legend-dot done-dot"></i>Пройдено</span><span><i class="legend-dot next-dot"></i>Впереди</span><span class="map-gate-legend"><i></i>Шлагбаум</span></div>
+        </article>
+        <article class="director-card journey-card">
+          <div class="card-heading"><h2>Управление рейсом</h2><span class="gate-label" id="gate-label">Проезд закрыт</span></div>
+          <div class="station-pair">
+            <div><small>Сейчас</small><strong id="from-name">—</strong></div>
+            <span class="station-arrow" aria-hidden="true">↓</span>
+            <div><small>Следующая станция</small><strong id="to-name">—</strong></div>
+          </div>
+          <p id="current" class="current-summary"></p>
+          <form id="departure">
+            <label class="duration-label">Время в пути</label>
+            <div class="duration-inputs">
+              <label><span>Минуты</span><input name="minutes" type="number" min="0" max="60" step="1" value="2" required></label>
+              <span class="duration-colon">:</span>
+              <label><span>Секунды</span><input name="seconds" type="number" min="0" max="59" step="1" value="0" required></label>
+            </div>
+            <div class="presets" aria-label="Быстрые варианты времени">
+              <button type="button" data-duration="30">30 сек</button><button type="button" data-duration="60">1 мин</button><button type="button" data-duration="120">2 мин</button><button type="button" data-duration="300">5 мин</button>
+            </div>
+            <button type="submit" class="primary-action" id="depart" disabled>Открыть шлагбаум <span aria-hidden="true">→</span></button>
+            <p class="form-hint">Автобус отправится сразу после открытия проезда.</p>
+            <button type="button" class="text-button instant-advance" id="advance" disabled>Следующая остановка без таймера</button>
+          </form>
+          <div id="ride-active" hidden>
+            <div class="countdown-box"><small>До следующей станции</small><strong id="ride-clock">00:00</strong><p id="ride-phase"></p></div>
+            <progress id="ride-progress" value="0" max="100" aria-label="Прогресс переезда"></progress>
+            <button id="finishTravel" type="button" class="secondary-action">Завершить переезд сейчас</button>
+          </div>
+          <p id="arrival-hint" hidden>Все станции пройдены. Можно открыть финал.</p>
+        </article>
+      </div>
+      <article class="director-card route-list-card">
+        <div class="card-heading"><h2>Остановки</h2><span id="route-count" class="minor"></span></div>
+        <ol id="route-list" class="route-list"></ol>
+      </article>
+      <article class="director-card quick-balances">
+        <div class="card-heading"><h2>Командные балансы</h2><button type="button" class="text-button" data-open-panel="money-panel">Начислить снежинки →</button></div>
+        <ul class="balances" id="balances"></ul>
+      </article>
+    </section>
+    <section id="money-panel" class="director-panel" hidden>
+      <div class="panel-heading"><div><h1>Снежинки и покупки</h1><p>Начисления и покупки для четырёх команд</p></div><button class="secondary-action" data-open-panel="journal-panel">Журнал операций →</button></div>
+      <div id="money-balances" class="balance-tiles"></div>
+      <div class="double-cards">
+        <article class="director-card">
+          <div class="card-heading"><h2>Начисление снежинок</h2></div>
+          <form id="credit"><label>Команда<select name="team"></select></label><label>Количество<input name="amount" type="number" min="1" max="2147483647" step="1" required></label><button class="primary-action" disabled>Начислить</button></form>
+        </article>
+        <article class="director-card">
+          <div class="card-heading"><h2>Покупка украшений</h2></div>
+          <form id="buy"><label>Поиск товара<input type="search" id="item-search" placeholder="Например, мандарины"></label><label>Предмет<select name="item"></select></label><p id="quote" class="purchase-quote"></p><button class="primary-action" disabled>Провести покупку</button></form>
+        </article>
+      </div>
+    </section>
+    <section id="journal-panel" class="director-panel" hidden aria-labelledby="journal-title">
+      <div class="panel-heading">
+        <div><h1 id="journal-title">Журнал операций</h1><p>История действий ведущих, покупки, возвраты и корректировки.</p></div>
+        <button type="button" id="journal-refresh" class="secondary-action">Обновить ↻</button>
+      </div>
+      <div class="journal-overview">
+        <article class="director-card journal-summary"><span>Записей в журнале</span><strong id="journal-total">—</strong></article>
+        <article class="director-card journal-summary"><span>Покупок в квартире</span><strong id="journal-active-count">—</strong><button type="button" class="text-button" id="journal-show-active">К активным покупкам →</button></article>
+        <article class="director-card journal-summary"><span>Возвраты и корректировки</span><strong id="journal-reversal-count">—</strong></article>
+      </div>
+      <article class="director-card journal-card">
+        <div class="journal-filters">
+          <label>Тип операции<select id="journal-kind">
+            <option value="">Все операции</option><option value="credit">Начисления</option><option value="buy">Покупки</option>
+            <option value="active">Активные покупки</option><option value="refundPurchase">Возвраты</option>
+            <option value="correctCredit">Корректировки</option><option value="route">Маршрут и финал</option><option value="editText">Тексты</option>
+          </select></label>
+          <label>Команда<select id="journal-team"><option value="">Все команды</option></select></label>
+          <label class="journal-search">Поиск<input type="search" id="journal-search" placeholder="Предмет, ведущий, действие…"></label>
+        </div>
+        <div class="card-heading journal-table-heading"><h2 id="journal-list-title">История действий</h2><span class="minor" id="journal-shown">Загрузка…</span></div>
+        <div class="journal-table-wrap">
+          <table class="journal-table">
+            <thead><tr><th>Время и автор</th><th>Операция</th><th>Команда</th><th>Снежинки</th><th>Баланс после</th><th><span class="visually-hidden">Действия</span></th></tr></thead>
+            <tbody id="journal-rows"></tbody>
+          </table>
+          <p id="journal-empty" class="journal-empty" hidden></p>
+        </div>
+      </article>
+    </section>
+    <section id="text-panel" class="director-panel" hidden>
+      <div class="panel-heading"><div><h1>Редактор текстов</h1><p>Изменения появятся на экранах участников автоматически.</p></div><span class="stage-pill" id="content-count">Загрузка…</span></div>
+      <div class="editor-layout">
+        <article class="director-card content-list-card">
+          <label>Раздел<select id="content-group"><option value="">Все разделы</option></select></label>
+          <label>Поиск<input id="content-search" type="search" placeholder="Реплика, кнопка, товар…"></label>
+          <div id="content-list" role="group" aria-label="Тексты платформы"></div>
+        </article>
+        <article class="director-card text-edit-card">
+          <div class="card-heading"><h2 id="editor-title">Выберите текст</h2><span class="minor" id="editor-group"></span></div>
+          <form id="content-form" hidden>
+            <label>Текст на платформе<textarea id="content-value" name="value" rows="8" maxlength="3000"></textarea></label>
+            <div class="editor-meta"><span id="editor-length"></span><span id="editor-status"></span></div>
+            <div class="editor-actions"><button class="primary-action" id="save-text" type="submit">Сохранить текст</button><button class="secondary-action" id="reset-text" type="button">Вернуть исходный</button></div>
+            <details class="original-text"><summary>Исходный текст</summary><p id="editor-original"></p></details>
+          </form>
+        </article>
+      </div>
+    </section>
+    <section id="final-panel" class="director-panel" hidden>
+      <div class="panel-heading"><div><h1>Финал праздника</h1><p>Управление телевизором и общим звонком</p></div></div>
+      <div class="double-cards">
+        <article class="director-card final-card"><img src="public/tv-detail.webp" alt="Советский телевизор"><div><h2>Поздравление</h2><p>Разрешить просмотр видео на телевизоре в квартире.</p><button id="openVideo" class="primary-action" disabled>Открыть поздравление</button></div></article>
+        <article class="director-card final-card"><img src="public/cover-room.webp" alt="Общая квартира"><div><h2>Общий звонок</h2><p>Показать участникам кнопку подключения к звонку.</p><button id="openCall" class="primary-action" disabled>Открыть общий звонок</button><button class="text-button" data-edit-field="finale.call">Изменить ссылку →</button></div></article>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog id="journal-dialog" class="journal-dialog" aria-labelledby="journal-detail-title">
+  <header class="journal-dialog-header">
+    <div><span class="journal-kicker" id="journal-detail-kind"></span><h2 id="journal-detail-title">Операция</h2></div>
+    <button type="button" class="journal-close" id="journal-close" aria-label="Закрыть">×</button>
+  </header>
+  <div class="journal-dialog-body">
+    <dl id="journal-detail-meta" class="journal-detail-meta"></dl>
+    <p id="journal-description" class="journal-description" hidden></p>
+    <section id="journal-related" class="journal-related" hidden>
+      <h3 id="journal-related-title">Связанные покупки</h3>
+      <p id="journal-related-note"></p>
+      <ul id="journal-related-list"></ul>
+    </section>
+    <form id="journal-action-form" hidden>
+      <label id="journal-amount-label" hidden>Новая итоговая сумма начисления<input type="number" id="journal-amount" min="0" max="2147483647" step="1" required></label>
+      <div class="journal-balance-preview">
+        <div><small>Текущий баланс команды</small><strong id="journal-before">—</strong></div>
+        <span aria-hidden="true">→</span>
+        <div><small>Баланс после операции</small><strong id="journal-after">—</strong></div>
+      </div>
+      <label>Причина (необязательно)<textarea id="journal-reason" rows="2" maxlength="500" placeholder="Например, неверная сумма или случайный выбор"></textarea></label>
+      <p id="journal-action-hint" class="journal-action-hint" role="status"></p>
+      <p id="journal-action-error" class="journal-action-error" role="alert"></p>
+      <div class="journal-dialog-actions">
+        <button type="submit" class="primary-action" id="journal-confirm">Подтвердить</button>
+        <button type="button" class="secondary-action" id="journal-retry" hidden>Повторить отправку</button>
+        <button type="button" class="secondary-action" id="journal-cancel">Закрыть</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+</body></html>

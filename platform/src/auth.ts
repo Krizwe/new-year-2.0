@@ -37,7 +37,7 @@ export async function session(cookie?: string): Promise<string | null> {
 export async function logout(cookie?: string) {
   await pool.query('DELETE FROM sessions WHERE token_hash=$1', [tokenHash(cookie)]);
 }
-export function sessionCookie(token: string, age: number) {
-  return 'ny_session=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + age +
+export function sessionCookie(token: string, age: number, path = '/') {
+  return 'ny_session=' + token + '; HttpOnly; SameSite=Strict; Path=' + path + '; Max-Age=' + age +
     (process.env.COOKIE_SECURE === 'true' ? '; Secure' : '');
 }

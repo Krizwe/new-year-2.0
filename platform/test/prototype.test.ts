@@ -92,7 +92,8 @@ test('Меню, правила, примерка и финал на неболь
       for (const selector of ['#television','#room-zones [data-zone=tv] .map-label']) {
         const box = await page.locator(selector).boundingBox();
         const call = await page.locator('#call a').boundingBox();
-        assert.ok(box.y + box.height <= call.y || box.x + box.width <= call.x, width + ' ' + selector);
+        assert.ok(box.y + box.height <= call.y || box.x + box.width <= call.x,
+          `${width} ${selector}: ${JSON.stringify({box,call})}`);
         await page.locator(selector).click({trial:true});
       }
     }
@@ -226,6 +227,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await city('К заданию').click();
     await waitText(guest,'.story-task',config.route[1].task.text);
     await guest.locator('#stop-dialog .quiet').click();
+    await desk.getByRole('button',{name:'Снежинки и покупки'}).click();
     await desk.getByLabel('Количество').fill(String(item.price + 3));
     await desk.getByRole('button',{name:'Начислить',exact:true}).click();
     await guest.locator('#map-wallet summary').click();
@@ -342,9 +344,10 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await city('К заданию').click();
     await waitText(guest,'.story-task','Прошедшее задание');
     await guest.locator('#stop-dialog .quiet').click();
+    await desk.getByRole('button',{name:'Маршрут',exact:true}).click();
     for (const stop of config.route.slice(4)) {
       assert.equal((await send(admin,{type:'advance',version:(await state()).version})).status(),200);
-      await waitText(desk,'#current','Сейчас: ' + stop.name);
+      await waitText(desk,'#from-name',stop.name);
       if (stop.id === 'town-4') {
         await waitText(guest,'#current','Щелкунчик');
         await guest.locator('#show-current').click();
@@ -359,6 +362,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
       }
     }
     await waitText(guest,'#current','У Дяди Фёдора');
+    await desk.getByRole('button',{name:'Финал',exact:true}).click();
     await desk.getByRole('button',{name:'Открыть общий звонок'}).click();
     await guest.getByRole('link',{name:'Открыть общий звонок'}).waitFor();
     assert.equal((await state()).finale.video,undefined);
@@ -418,6 +422,46 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal(decorated.purchased.length,7);
     assert.equal(decorated.teams.find(t=>t.id==='table').balance,
       500-30-(decorated.purchased.includes('cloth-1') ? 10 : 15));
+    // Timed departure is persisted and the destination is revealed on arrival only.
+    const timed = await state();
+    const director = await other.newPage();
+    await director.goto('/admin');
+    await guest.goto('/#map');
+    await waitText(guest,'#current',timed.route[timed.current].name);
+    await director.locator('#departure [name=minutes]').fill('0');
+    await director.locator('#departure [name=seconds]').fill('4');
+    const departing = director.waitForRequest(req=>req.url().endsWith('/api/admin/command') && req.postDataJSON().type==='depart');
+    await director.getByRole('button',{name:'Открыть шлагбаум'}).click();
+    const departure = (await departing).postDataJSON();
+    await director.locator('#ride-active').waitFor();
+    assert.equal(await director.locator('#director-barrier').evaluate(el=>el.classList.contains('is-open')),true);
+    assert.equal((await send(other,{type:'depart',version:departure.version,seconds:4},departure.requestId)).status(),200);
+    const travelling = await state();
+    assert.equal(travelling.current,timed.current);
+    assert.equal(travelling.travel.to,timed.current+1);
+    assert.equal(travelling.route[travelling.travel.to].dialogue,undefined);
+    assert.equal((await send(other,{type:'advance',version:travelling.version})).status(),409);
+    await guest.locator('#map-trip-status').waitFor();
+    await guest.waitForFunction(x=>Math.abs(parseFloat(document.getElementById('bus').style.left)-x)>.12,timed.route[timed.current].x);
+    await waitText(guest,'#current',timed.route[timed.current+1].name);
+    await waitText(director,'#from-name',timed.route[timed.current+1].name);
+    const arrived = await state();
+    assert.equal(arrived.travel,null);
+    assert.equal(arrived.current,timed.current+1);
+    assert.ok(arrived.route[arrived.current].dialogue);
+
+    // Authorized text editing updates actual participant state and survives initialization.
+    assert.equal((await participant.request.get('/api/admin/content')).status(),401);
+    const fields = await (await other.request.get('/api/admin/content')).json();
+    const field = fields.find(entry=>entry.id==='home.map');
+    assert.equal((await send(other,{type:'editText',field:field.id,value:'На зимнюю карту',previous:field.value})).status(),200);
+    assert.equal((await send(other,{type:'editText',field:field.id,value:'Конфликт',previous:field.value})).status(),409);
+    await guest.goto('/');
+    await guest.getByRole('link',{name:'На зимнюю карту',exact:true}).waitFor();
+    assert.equal((await send(other,{type:'editText',field:'route.town-3.line.0',value:'Новая реплика',previous:config.route[3].dialogue[0]})).status(),200);
+    assert.equal((await state()).route[3].dialogue,undefined);
+    await initialize(config);
+    assert.equal((await state()).texts['home.map'],'На зимнюю карту');
   } finally {
     try {
       await browser?.close();

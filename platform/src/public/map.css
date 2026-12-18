@@ -233,8 +233,16 @@
   .apartment .map-dock { bottom: max(.35rem, env(safe-area-inset-bottom)); }
   .apartment .map-dock #call a { padding-inline: .5rem; }
 }
+@media (max-height: 500px) and (min-aspect-ratio: 19/10) {
+  .apartment #room-zones:has(+ #television:not([hidden])) [data-zone="tv"] {
+    left: calc(83.7% - 1.8rem);
+  }
+}
 @media (max-width: 380px) {
   .map-control, .map-dock #call a { font-size: .85rem; padding-inline: .35rem; gap: .25em; }
   #map-call { margin-right: auto; }
   #map .map-toolbar a span { display: none; }
 }
+
+.map-control > [data-text] {font-size:inherit}
+@media(max-width:380px){#map .map-toolbar a span[data-text]{display:inline}}

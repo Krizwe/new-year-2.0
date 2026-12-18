@@ -118,3 +118,5 @@
   .landing-sheet { width: min(90vw, 144svh); }
   .landing footer { margin-top: 1cqw; }
 }
+
+.postcard-label > .postcard-text {font:inherit; min-width:0; overflow-wrap:anywhere;}

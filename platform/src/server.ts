@@ -5,7 +5,7 @@ import { initialize, pool } from './db.ts';
 try {
   const config = loadConfig();
   await initialize(config);
-  const server = createApp(config);
+  const server = createApp(config,process.env.BASE_PATH || '');
   server.listen(Number(process.env.PORT || 3000), process.env.HOST || '0.0.0.0');
   const stop = () => server.close(() => { void pool.end(); });
   process.once('SIGINT', stop);

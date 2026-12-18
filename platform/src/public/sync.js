@@ -8,16 +8,16 @@ function synchronize(render) {
     if (busy) { again = true; return; }
     busy = true;
     try {
-      const reply = await fetch('/api/state', {cache:'no-store', signal:AbortSignal.timeout(6000)});
+      const reply = await fetch('api/state', {cache:'no-store', signal:AbortSignal.timeout(6000)});
       if (!reply.ok) throw Error();
       const state = await reply.json();
       if (version !== state.version) { render(state,continuous); version = state.version; }
       continuous = !document.hidden;
       status.textContent = '';
-      delay = 3000;
+      delay = state.travel || location.hash === '#map' ? 1000 : 3000;
     } catch {
       continuous = false;
-      status.textContent = 'Нет связи с сервером. Пробуем подключиться снова…';
+      status.textContent = uiText('status.offline','Нет связи с сервером. Пробуем подключиться снова…');
       delay = Math.min(delay * 2, 30000);
     } finally {
       busy = false;
@@ -26,7 +26,7 @@ function synchronize(render) {
     }
   }
   if (location.protocol === 'file:') {
-    status.textContent = 'Предпросмотр иллюстраций. Для игры и командных балансов откройте приложение через локальный сервер.';
+    status.textContent = uiText('status.preview','Предпросмотр иллюстраций. Для игры и командных балансов откройте приложение через локальный сервер.');
     return () => {};
   }
   document.addEventListener('visibilitychange', () => {

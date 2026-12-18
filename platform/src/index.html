@@ -2,66 +2,70 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Новогоднее путешествие</title><link rel="stylesheet" href="public/style.css">
+  <title data-text="game.title">Новогоднее путешествие</title><link rel="stylesheet" href="public/style.css">
   <link rel="stylesheet" href="public/landing.css">
   <link rel="stylesheet" href="public/map.css">
+  <link rel="stylesheet" href="public/ride.css">
   <link rel="stylesheet" href="public/nutcracker.css">
   <link rel="stylesheet" href="public/catalog.css">
+  <script src="public/texts.js" defer></script><script src="public/ride.js" defer></script>
   <script src="public/sync.js" defer></script><script src="public/decor.js" defer></script><script src="public/play.js" defer></script>
 </head>
 <body>
 <main id="home" class="landing">
   <div class="landing-sheet">
-    <h1 tabindex="-1">Новогоднее путешествие</h1>
+    <h1 tabindex="-1" data-text="game.title">Новогоднее путешествие</h1>
     <div class="postcards">
       <a class="postcard" href="#map">
         <img src="public/cover-map.webp" width="710" height="460" alt="">
-        <span class="postcard-label">На карту<span aria-hidden="true">→</span></span>
+        <span class="postcard-label"><span class="postcard-text" data-text="home.map">На карту</span><span aria-hidden="true">→</span></span>
       </a>
       <a class="postcard" href="#room">
         <div id="room-preview" aria-hidden="true"></div>
-        <span class="postcard-label">В квартиру<span aria-hidden="true">→</span></span>
+        <span class="postcard-label"><span class="postcard-text" data-text="home.room">В квартиру</span><span aria-hidden="true">→</span></span>
       </a>
     </div>
     <div id="home-status"></div>
-    <footer><a class="organizers" href="/admin"><i aria-hidden="true"></i>Для организаторов</a></footer>
+    <footer><a class="organizers" href="admin"><i aria-hidden="true"></i><span data-text="home.organizers">Для организаторов</span></a></footer>
   </div>
 </main>
 <main id="map" class="route-map" hidden>
-  <h1 class="map-accessible" tabindex="-1">Карта маршрута</h1>
-  <div id="map-viewport" tabindex="0" role="region" aria-label="Карта с остановками">
+  <h1 class="map-accessible" tabindex="-1" data-text="map.heading">Карта маршрута</h1>
+  <div id="map-viewport" tabindex="0" role="region" aria-label="Карта с остановками" data-text-aria="map.region">
     <div class="map-world">
-      <img id="map-img" src="../media/map.webp" alt="">
+      <img id="map-img" src="media/map.webp" alt="">
       <img id="bus" src="public/map-bus.webp" alt="Автобус" hidden>
-      <div id="stops" role="group" aria-label="Остановки маршрута"></div>
+      <div id="map-barrier" class="road-barrier" aria-hidden="true" hidden><span></span></div>
+      <div id="stops" role="group" aria-label="Остановки маршрута" data-text-aria="map.stops"></div>
     </div>
   </div>
   <div class="map-toolbar">
-    <a class="map-control" href="#home"><span aria-hidden="true">←</span> Главное меню</a>
-    <button type="button" class="map-control" id="help" aria-label="Как играть">?<span>Как играть</span></button>
+    <a class="map-control" href="#home"><span aria-hidden="true">←</span> <span data-text="nav.home">Главное меню</span></a>
+    <button type="button" class="map-control" id="help" aria-label="Как играть" data-text-aria="map.help">?<span data-text="map.help">Как играть</span></button>
     <details id="map-wallet" class="scene-wallet">
-      <summary class="map-control"><span aria-hidden="true">❄</span> Снежинки</summary>
+      <summary class="map-control"><span aria-hidden="true">❄</span> <span data-text="nav.wallet">Снежинки</span></summary>
       <div class="map-paper scene-balances" id="map-balances"></div>
     </details>
   </div>
   <div id="map-status"></div>
+  <div id="map-trip-status" hidden><span id="map-trip-caption"></span><strong id="map-trip-time"></strong></div>
   <div class="map-dock">
     <div id="map-call"></div>
-    <button type="button" id="show-current" class="map-control" hidden>К автобусу <span aria-hidden="true">⌖</span></button>
+    <button type="button" id="show-current" class="map-control" hidden><span data-text="map.findBus">К автобусу</span> <span aria-hidden="true">⌖</span></button>
   </div>
   <dialog id="instructions" class="map-paper" aria-labelledby="help-title">
-    <h2 id="help-title" tabindex="-1" autofocus>Как играть</h2>
-    <p>Едем к Дяде Фёдору на Новый год! По пути нас ждут четыре города. Нажмите «Старт», чтобы забрать ёлку для общей квартиры.</p>
-    <p>Ведущий двигает автобус. Нажимайте на флажки, читайте задания и передавайте ответы капитану. К пройденным остановкам можно вернуться.</p>
-    <p>За задания команды получают снежинки. Через главное меню зайдите в квартиру, выберите украшение и попросите капитана передать заказ ведущему.</p>
-    <form method="dialog"><button class="map-control">К карте</button></form>
+    <h2 id="help-title" tabindex="-1" autofocus data-text="rules.heading">Как играть</h2>
+    <p data-text="rules.first">Едем к Дяде Фёдору на Новый год! По пути нас ждут четыре города. Нажмите «Старт», чтобы забрать ёлку для общей квартиры.</p>
+    <p data-text="rules.second">Ведущий двигает автобус. Нажимайте на флажки, читайте задания и передавайте ответы капитану. К пройденным остановкам можно вернуться.</p>
+    <p data-text="rules.third">За задания команды получают снежинки. Через главное меню зайдите в квартиру, выберите украшение и попросите капитана передать заказ ведущему.</p>
+    <form method="dialog"><button class="map-control" data-text="rules.back">К карте</button></form>
   </dialog>
   <dialog id="stop-dialog" aria-labelledby="stop-name">
     <div id="portrait" aria-hidden="true"></div>
     <section>
       <h2 id="stop-name"></h2>
       <div id="dialogue" aria-live="polite"></div>
-      <p id="start-error" role="alert" hidden>Нет связи. Чтобы забрать ёлку, откройте старт ещё раз после подключения.</p>
+      <p id="start-error" role="alert" hidden data-text="story.startError">Нет связи. Чтобы забрать ёлку, откройте старт ещё раз после подключения.</p>
       <div class="story-actions">
         <form method="dialog"><button class="quiet">Закрыть</button></form>
         <button id="next-line" autofocus>Далее</button>
@@ -70,61 +74,61 @@
   </dialog>
 </main>
 <main id="room" class="route-map apartment" hidden>
-  <h1 class="map-accessible" tabindex="-1">Квартира Дяди Фёдора</h1>
-  <div id="room-viewport" tabindex="0" role="region" aria-label="Панорама квартиры">
+  <h1 class="map-accessible" tabindex="-1" data-text="room.heading">Квартира Дяди Фёдора</h1>
+  <div id="room-viewport" tabindex="0" role="region" aria-label="Панорама квартиры" data-text-aria="room.region">
     <div class="map-world room-world">
       <div id="room-scene">
-        <img id="room-img" src="../media/room.webp" alt="Стол, окно и телевизор в квартире Дяди Фёдора">
-        <img id="room-tree" src="public/fir.webp" alt="Ёлка с лесной остановки" hidden>
+        <img id="room-img" src="media/room.webp" alt="Стол, окно и телевизор в квартире Дяди Фёдора" data-text-alt="room.image">
+        <img id="room-tree" src="public/fir.webp" alt="Ёлка с лесной остановки" data-text-alt="room.tree" hidden>
         <div id="decor"></div>
       </div>
-      <div id="room-zones" role="group" aria-label="Каталоги квартиры"></div>
-      <button id="television" class="room-object" type="button" aria-haspopup="dialog" aria-label="Смотреть поздравление" hidden>
-        <span class="map-label">▶<span> Смотреть</span></span>
+      <div id="room-zones" role="group" aria-label="Каталоги квартиры" data-text-aria="room.catalogs"></div>
+      <button id="television" class="room-object" type="button" aria-haspopup="dialog" aria-label="Смотреть поздравление" data-text-aria="room.playLabel" hidden>
+        <span class="map-label">▶<span data-text="room.play"> Смотреть</span></span>
       </button>
     </div>
   </div>
   <div class="map-toolbar">
-    <a class="map-control" href="#home"><span aria-hidden="true">←</span> Главное меню</a>
+    <a class="map-control" href="#home"><span aria-hidden="true">←</span> <span data-text="nav.home">Главное меню</span></a>
     <details id="room-wallet" class="scene-wallet">
-      <summary class="map-control"><span aria-hidden="true">❄</span> Снежинки</summary>
+      <summary class="map-control"><span aria-hidden="true">❄</span> <span data-text="nav.wallet">Снежинки</span></summary>
       <div class="map-paper scene-balances" id="room-balances"><ul class="balances" id="balances"></ul></div>
     </details>
   </div>
   <div id="room-status"><p role="status" id="connection">Загружаем состояние игры…</p></div>
   <div class="map-dock">
     <div id="room-call"><div id="call"></div></div>
-    <button type="button" class="map-control" id="find-tree" hidden>К ёлке</button>
-    <button type="button" class="map-control" id="find-tv" hidden>К телевизору</button>
+    <button type="button" class="map-control" id="find-tree" hidden data-text="room.findTree">К ёлке</button>
+    <button type="button" class="map-control" id="find-tv" hidden data-text="room.findTv">К телевизору</button>
   </div>
   <dialog id="catalog-dialog" aria-labelledby="zone-name">
     <div class="detail-view" aria-hidden="true">
       <div class="detail-stage"><div id="detail-decor"></div></div>
     </div>
-    <form method="dialog" class="detail-back"><button autofocus>← К комнате</button></form>
+    <form method="dialog" class="detail-back"><button autofocus data-text="catalog.back">← К комнате</button></form>
     <section class="product-shelf">
       <div class="catalog-title">
         <h2 id="zone-name"></h2>
         <details id="catalog-wallet">
-          <summary id="zone-balance" aria-label="Снежинки всех команд"></summary>
+          <summary id="zone-balance" aria-label="Снежинки всех команд" data-text-aria="catalog.balance"></summary>
           <ul class="map-paper balances" id="all-balances"></ul>
         </details>
       </div>
       <div class="shelf-body">
-        <div id="categories" role="group" aria-label="Категории"></div>
+        <div id="categories" role="group" aria-label="Категории" data-text-aria="catalog.categories"></div>
         <div class="choices">
           <p id="rule" aria-live="polite"></p>
           <div id="catalog" role="group" aria-labelledby="zone-name"></div>
         </div>
       </div>
-      <div class="order-note"><span>Заказ через капитана</span>
-        <button type="button" id="reset-preview" hidden>Сбросить примерку</button>
+      <div class="order-note"><span data-text="catalog.order">Заказ через капитана</span>
+        <button type="button" id="reset-preview" hidden data-text="catalog.reset">Сбросить примерку</button>
       </div>
     </section>
   </dialog>
   <dialog id="video-dialog" class="map-paper room-dialog" aria-labelledby="video-title">
-    <h2 id="video-title">Поздравление</h2><div id="player"></div>
-    <form method="dialog"><button>Закрыть</button></form>
+    <h2 id="video-title" data-text="final.video">Поздравление</h2><div id="player"></div>
+    <form method="dialog"><button data-text="final.close">Закрыть</button></form>
   </dialog>
 </main>
 </body></html>
