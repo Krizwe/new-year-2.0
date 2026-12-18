@@ -13,8 +13,9 @@ function centerMap(stop) {
   const left = Math.min(...xs), right = Math.max(...xs);
   const centerX = right - left + 160 <= viewport.clientWidth
     ? (left + right) / 2 : viewport.scrollWidth * stop.x / 100;
-  viewport.scrollTo(centerX - viewport.clientWidth / 2,
-    viewport.scrollHeight * stop.y / 100 - viewport.clientHeight / 2);
+  // На низком экране оставляем над автобусом место для здания с подписью.
+  const above = Math.min(viewport.clientHeight * .8, viewport.clientHeight / 2 + viewport.scrollWidth * .09);
+  viewport.scrollTo(centerX - viewport.clientWidth / 2, viewport.scrollHeight * stop.y / 100 - above);
 }
 function centerOnCurrent() {
   if (routeState) centerMap(ridePosition(routeState,Date.now()+clockOffset));
@@ -40,6 +41,7 @@ function animateTravel() {
   ticket.hidden = false;
   function frame() {
     const point = ridePosition(routeState,Date.now()+clockOffset);
+    ticket.classList.toggle('upper-route',point.y < 50);
     const destination = routeState.route[routeState.travel.to];
     const label = point.opening ? uiText('map.opening','Отправляемся…') :
       point.remaining ? uiText('map.to','До станции') + ' «' + destination.name + '»' : uiText('map.arriving','Прибываем…');

@@ -70,23 +70,31 @@
 .scene-balances li:last-child { border-bottom: 0; }
 .map-marker {
   position: absolute; display: flex; align-items: center; flex-direction: column;
-  transform: translate(-50%, .85cqw); min-width: 48px;
+  transform: translate(-50%, -100%); min-width: 48px;
   padding: 0; border: 0; border-radius: .45rem;
   background: transparent; color: #fff8d9;
 }
 .map-marker:disabled { background: transparent; color: #eee5d3; opacity: 1; }
-/* Extend the flag button over its illustration, measured against the 16:9 world. */
+/* Подпись над зданием, область нажатия продолжается вниз до дороги. */
 .map-marker:enabled::before {
-  content: ""; position: absolute; bottom: 100%;
+  content: ""; position: absolute; top: 100%;
   left: 50%; transform: translateX(-50%);
-  width: 24cqw; height: 11cqw; border-radius: 50% 50% 15% 15%;
+  width: 17cqw; height: 8cqw;
 }
-.map-marker[data-stop="start"]:enabled::before {
-  left: calc(50% - .8cqw); width: 11cqw; height: 8.5cqw; border-radius: 12%;
+.map-marker[data-stop="start"] { translate: 0 -9cqw; }
+.map-marker[data-stop="start"]:enabled::before { width: 11cqw; }
+.map-marker[data-stop="town"] { translate: 2.5cqw -15cqw; }
+.map-marker[data-stop="town"]:enabled::before { width: 19cqw; height: 15cqw; }
+.map-marker[data-stop="town-2"] { translate: 5cqw -4.4cqw; }
+.map-marker[data-stop="town-2"]:enabled::before { left: calc(50% - 5cqw); top: -2cqw; height: 7cqw; }
+.map-marker[data-stop="town-3"] { translate: 4cqw -4.6cqw; }
+.map-marker[data-stop="town-3"]:enabled::before { width: 27cqw; top: -4cqw; height: 9cqw; }
+.map-marker[data-stop="town-4"] { translate: min(8cqw, 50vw - 4rem) -10cqw; }
+.map-marker[data-stop="town-4"]:enabled::before { left: calc(50% - 7cqw); top: -2cqw; width: 25cqw; height: 12cqw; }
+.map-marker[data-stop="home"] { translate: 0 -8cqw; }
+.map-marker:is([data-stop="town-2"],[data-stop="town-3"]) {
+  flex-direction: row; gap: 32px;
 }
-.map-marker[data-stop="town"]:enabled::before { left: calc(50% + 6cqw); width: 19cqw; height: 15cqw; }
-.map-marker[data-stop="town-3"]:enabled::before { left: calc(50% + 7cqw); width: 27cqw; }
-.map-marker[data-stop="home"]:enabled::before { top: 100%; bottom: auto; width: 17cqw; height: 10cqw; }
 .map-flag {
   position: relative; display: block; width: 4px; height: clamp(33px, 2.6cqw, 48px);
   background: linear-gradient(to right,#584321,#d5b567,#634b2a);
@@ -109,11 +117,6 @@
   display: block; padding: .18rem .6rem; border-radius: .3rem;
   font: 600 clamp(.85rem,1.15vw,1.1rem)/1.15 Georgia, serif; white-space: nowrap;
 }
-/* Уводим подписи от поворотов, оставляя сами остановки на дороге. */
-.map-marker[data-stop="town"] { translate: -4cqw; }
-.map-marker[data-stop="town"] .map-label { translate: min(0px, 4cqw - 50%); }
-.map-marker[data-stop="town-3"] { translate: -2cqw; }
-.map-marker[data-stop="home"] { transform: translate(-50%, calc(-100% - 8cqw)); }
 .map-marker[aria-current] .map-label { color: #fff2ce; background: #214837; border-color: #c19d55; }
 .map-marker:hover:enabled .map-label { outline: 2px solid #f9dd9d; }
 #map-status, #room-status {

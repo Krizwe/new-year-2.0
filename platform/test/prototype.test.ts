@@ -161,8 +161,8 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await help.getByRole('button').click();
     await waitText(guest,'#current','Старт');
     const busClearsLabel = () => guest.evaluate(() =>
-      document.getElementById('bus')!.getBoundingClientRect().bottom <
-      document.getElementById('current')!.getBoundingClientRect().top);
+      document.getElementById('current')!.getBoundingClientRect().bottom <
+      document.getElementById('bus')!.getBoundingClientRect().top);
     assert.ok(await busClearsLabel());
     assert.equal(await guest.getByRole('link',{name:/квартир/i}).count(),0);
     assert.equal(await guest.locator('.map-marker:disabled').count(),5);
@@ -481,6 +481,10 @@ test('Сквозной сценарий с PostgreSQL и независимым�
           const labels = [...document.querySelectorAll(mini ? '.marker-caption' : '#stops .map-label')]
             .map(el => el.getBoundingClientRect());
           if (labels.length !== route.length) return 'Missing stops';
+          for (const [i,label] of labels.entries()) {
+            const roadY = world.top + world.height * route[i].y/100;
+            if (label.bottom >= roadY) return 'Below road: ' + route[i].name;
+          }
           for (let i=1; i<route.length; i++) {
             for (let j=0; j<=300; j++) {
               const point = window.positionAlongRoute(route[i-1],route[i],j/300);
