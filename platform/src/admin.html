@@ -56,10 +56,9 @@
           <div id="director-map" class="director-map" aria-label="Карта с текущим положением автобуса">
             <img id="director-map-image" src="media/map.webp" alt="Зимняя карта путешествия">
             <div id="director-markers" aria-hidden="true"></div>
-            <div class="road-barrier" id="director-barrier" hidden aria-hidden="true"><span></span></div>
             <img src="public/map-bus.webp" id="director-bus" alt="Общий автобус" hidden>
           </div>
-          <div class="map-legend"><span><i class="legend-dot current-dot"></i>Автобус</span><span><i class="legend-dot done-dot"></i>Пройдено</span><span><i class="legend-dot next-dot"></i>Впереди</span><span class="map-gate-legend"><i></i>Шлагбаум</span></div>
+          <div class="map-legend"><span><i class="legend-dot current-dot"></i>Автобус</span><span><i class="legend-dot done-dot"></i>Пройдено</span><span><i class="legend-dot next-dot"></i>Впереди</span></div>
           <div class="tools cues">
             <button class="primary-action" data-open-panel="post-panel">✉ Открытка</button>
             <button class="secondary-action" id="invite-map">На карту</button>
@@ -68,7 +67,7 @@
           </div>
         </article>
         <article class="director-card journey-card">
-          <div class="card-heading"><h2>Управление рейсом</h2><span class="gate-label" id="gate-label">Проезд закрыт</span></div>
+          <div class="card-heading"><h2>Управление рейсом</h2><span class="gate-label" id="gate-label">На стоянке</span></div>
           <div class="station-pair">
             <div><small>Сейчас</small><strong id="from-name">—</strong></div>
             <span class="station-arrow" aria-hidden="true">↓</span>
@@ -85,8 +84,8 @@
             <div class="presets" aria-label="Быстрые варианты времени">
               <button type="button" data-duration="30">30 сек</button><button type="button" data-duration="60">1 мин</button><button type="button" data-duration="120">2 мин</button><button type="button" data-duration="300">5 мин</button>
             </div>
-            <button type="submit" class="primary-action" id="depart" disabled>Открыть шлагбаум <span aria-hidden="true">→</span></button>
-            <p class="form-hint">Автобус отправится сразу после открытия проезда.</p>
+            <button type="submit" class="primary-action" id="depart" disabled>Отправить автобус <span aria-hidden="true">→</span></button>
+            <p class="form-hint">Время в пути одинаково для всех участников.</p>
             <button type="button" class="text-button instant-advance" id="advance" disabled>Следующая остановка без таймера</button>
           </form>
           <div id="ride-active" hidden>

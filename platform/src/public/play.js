@@ -24,18 +24,11 @@ function parkBus() {
   if (!routeState) return;
   if (routeState.travel) return animateTravel();
   byId('map-trip-status').hidden = true;
-  const stop = routeState.route[routeState.current];
-  byId('bus').style.removeProperty('transform');
-  byId('bus').style.left = stop.x + '%';
-  byId('bus').style.top = stop.y + '%';
-  centerOnCurrent();
+  moveBus(ridePosition(routeState));
 }
 document.addEventListener('visibilitychange', parkBus);
-function moveBus(point,parked = 0) {
-  const bus = byId('bus');
-  bus.style.transform = `translate(-${50+60*parked}%, calc(-${50+50*parked}% - ${6*parked}px)) scaleX(${point.facing})`;
-  bus.style.left = point.x + '%';
-  bus.style.top = point.y + '%';
+function moveBus(point) {
+  drawBus(byId('bus'),point);
   centerMap(point);
 }
 
@@ -47,12 +40,12 @@ function animateTravel() {
   function frame() {
     const point = ridePosition(routeState,Date.now()+clockOffset);
     const destination = routeState.route[routeState.travel.to];
-    const label = point.opening ? uiText('map.opening','Шлагбаум открывается') :
+    const label = point.opening ? uiText('map.opening','Отправляемся…') :
       point.remaining ? uiText('map.to','До станции') + ' «' + destination.name + '»' : uiText('map.arriving','Прибываем…');
     if (byId('map-trip-caption').textContent !== label) byId('map-trip-caption').textContent = label;
     const time = formatRideTime(point.remaining);
     if (byId('map-trip-time').textContent !== time) byId('map-trip-time').textContent = time;
-    moveBus(point,Math.max(0,1-5*point.progress));
+    moveBus(point);
     if (!routeState.studio?.paused && (point.remaining || point.opening)) tripFrame = requestAnimationFrame(frame);
   }
   frame();
@@ -65,7 +58,7 @@ function drive(from,to) {
     const t = Math.max(0,(now-start)/1800);
     if (t >= 1) return parkBus();
     const point = positionAlongRoute(from,to,t*t*(3-2*t));
-    moveBus(point,Math.max(0,1-5*Math.min(t,1-t)));
+    moveBus(point);
     tripFrame = requestAnimationFrame(frame);
   }
   tripFrame = requestAnimationFrame(frame);
@@ -245,7 +238,6 @@ function renderRoute(state, continuous) {
     const taskHeading = byId('dialogue').querySelector('h3');
     if (taskHeading && reading < state.current) taskHeading.textContent = uiText('story.past','Прошедшее задание');
   }
-  placeBarrier(byId('map-barrier'),state);
   if (state.travel) animateTravel();
   else if (!previousState?.travel && continuous && previous + 1 === state.current && !document.hidden && !byId('map').hidden &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches) drive(state.route[previous],stop);

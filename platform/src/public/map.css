@@ -112,7 +112,7 @@
 .map-marker[aria-current] .map-label { color: #fff2ce; background: #214837; border-color: #c19d55; }
 .map-marker:hover:enabled .map-label { outline: 2px solid #f9dd9d; }
 #bus {
-  position: absolute; transform: translate(-110%, calc(-100% - 6px));
+  position: absolute; transform: translate(-50%, -100%);
   width: clamp(48px,5.7vw,90px); height: auto; pointer-events: none;
   filter: drop-shadow(0 2px 1px #443b2399);
 }

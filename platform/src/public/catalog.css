@@ -297,7 +297,7 @@
 .room-object[data-zone="tree"]:focus-visible { outline:none; }
 .room-object[data-zone="tree"]:focus-visible .map-label { outline:3px solid #183329; }
 #room-scene:has([data-item^="gifts-"]) ~ #room-zones { --tree-label:106%; }
-.room-object[data-zone="tree"] .map-label { top:var(--tree-label,100%); }
+.room-object[data-zone="tree"] .map-label { top:var(--tree-label,103%); }
 /* Make room for the installed strands below the TV, relative to the 16:9 artwork. */
 #room-scene:has(.trim-3) ~ #room-zones { --trim-height:4.05cqw; }
 #room-scene:has(.trim-1,.trim-2) ~ #room-zones { --trim-height:8.55cqw; }
@@ -315,7 +315,10 @@
 .room-object[data-zone="window"] .map-label { top:0; transform:translate(-50%,-90%); }
 @media (min-aspect-ratio: 19/10) {
   .room-object[data-zone="window"] .map-label { top:19%; }
-  .room-object[data-zone="tree"] .map-label { top:96%; left:120%; }
+  .room-object[data-zone="tree"] .map-label {
+    /* Центр панорамы находится на 55,8% высоты области ёлки. */
+    top:min(var(--tree-label,104%), calc(55.8% + 50dvh - 2.25rem));
+  }
 }
 @media (max-height: 650px) and (max-aspect-ratio: 13/10) {
   .room-object[data-zone="window"] .map-label { transform:translateX(-50%); }

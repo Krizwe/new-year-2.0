@@ -76,6 +76,10 @@ test('Меню, правила, примерка и финал на неболь
       await help.locator('button').click();
       await page.locator('#map a[href="#home"]').click();
       await page.locator('a[href="#room"]').click();
+      const tree = await page.locator('#room-tree').boundingBox();
+      const label = await page.locator('.room-object[data-zone=tree] .map-label').boundingBox();
+      assert.ok(Math.abs(tree.x + tree.width/2 - label.x - label.width/2) < 2);
+      assert.ok(label.y + label.height <= height);
       await page.locator('#room-zones [data-zone=table]').click();
       await page.getByRole('button',{name:'Посуда',exact:true}).click();
       const last = page.locator('.product-card').last();
@@ -165,6 +169,29 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     const beforeStart = await state();
     assert.equal(beforeStart.treeReceived,false);
     assert.equal(beforeStart.route.length,6);
+    // Compare the last timed frame with the parked bus, including the next departure.
+    const rides = await guest.evaluate(route => route.slice(1).map((_, current) => {
+      const travel = {to:current+1,startedAt:1000,arrivesAt:11000};
+      const at = (now, paused=null) => window.ridePosition({route,current,travel,studio:{paused}},now);
+      const parked = index => window.ridePosition({route,current:index});
+      const xy = ({x,y}) => [x,y];
+      let previous = at(1000), turns = 0, maxStep = 0;
+      for (let time=1050; time<=11000; time+=50) {
+        const point = at(time);
+        maxStep = Math.max(maxStep,Math.hypot((point.x-previous.x)*16,(point.y-previous.y)*9));
+        if (point.facing !== previous.facing) turns++;
+        previous = point;
+      }
+      return {start:xy(at(1000)),from:xy(parked(current)),end:xy(previous),to:xy(parked(current+1)),
+        midway:xy(at(6000)),paused:xy(at(9000,6000)),turns,maxStep};
+    }),beforeStart.route);
+    for (const ride of rides) {
+      assert.deepEqual(ride.start,ride.from);
+      assert.deepEqual(ride.end,ride.to);
+      assert.deepEqual(ride.paused,ride.midway);
+      assert.ok(ride.maxStep > 0 && ride.maxStep < 10);
+      assert.ok(ride.turns <= 2);
+    }
     assert.ok(beforeStart.route.slice(1).every(p => !p.task && !p.dialogue));
     const granted = guest.waitForResponse(res => res.url().endsWith('/api/start'));
     await guest.getByRole('button',{name:'Старт',exact:true}).click();
@@ -205,8 +232,11 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await desk.getByRole('button',{name:'Следующая остановка'}).click();
     await waitText(guest,'#current','Снежная королева');
     await guest.getByRole('img',{name:'Автобус: Снежная королева'}).waitFor();
-    await guest.waitForFunction(() => document.getElementById('bus').style.transform !== '');
-    await guest.waitForFunction(() => document.getElementById('bus').style.left === '30%');
+    await guest.waitForFunction(() => {
+      const x = parseFloat(document.getElementById('bus').style.left);
+      return x > 6.5 && x < 25.5;
+    });
+    await guest.waitForFunction(() => document.getElementById('bus').style.left === '25.5%');
     await guest.reload();
     await waitText(guest,'#current','Снежная королева');
     assert.equal(await guest.locator('#bus').evaluate(el => el.style.transform),'');
@@ -321,7 +351,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await guest.locator('#room-preview .decoration[data-item="' + item.id + '"]').waitFor();
     await guest.getByRole('link',{name:'На карту',exact:true}).click();
     await waitText(guest,'#current','Умка');
-    assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),'22%');
+    assert.equal(await guest.locator('#bus').evaluate(el => el.style.left),'17.5%');
     await city('Умка').click();
     await checkScene('cub','Умка');
     await city('Далее').click();
@@ -428,13 +458,16 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     await director.goto('/admin');
     await guest.goto('/#map');
     await waitText(guest,'#current',timed.route[timed.current].name);
+    const beforeRide = await guest.locator('#bus').evaluate(el => parseFloat(el.style.left));
     await director.locator('#departure [name=minutes]').fill('0');
     await director.locator('#departure [name=seconds]').fill('4');
     const departing = director.waitForRequest(req=>req.url().endsWith('/api/admin/command') && req.postDataJSON().type==='depart');
-    await director.getByRole('button',{name:'Открыть шлагбаум'}).click();
+    await director.getByRole('button',{name:'Отправить автобус'}).click();
     const departure = (await departing).postDataJSON();
     await director.locator('#ride-active').waitFor();
-    assert.equal(await director.locator('#director-barrier').evaluate(el=>el.classList.contains('is-open')),true);
+    await waitText(director,'#gate-label','В пути');
+    assert.equal(await director.locator('.road-barrier').count(),0);
+    assert.equal(await guest.locator('.road-barrier').count(),0);
     assert.equal((await send(other,{type:'depart',version:departure.version,seconds:4},departure.requestId)).status(),200);
     const travelling = await state();
     assert.equal(travelling.current,timed.current);
@@ -442,7 +475,7 @@ test('Сквозной сценарий с PostgreSQL и независимым�
     assert.equal(travelling.route[travelling.travel.to].dialogue,undefined);
     assert.equal((await send(other,{type:'advance',version:travelling.version})).status(),409);
     await guest.locator('#map-trip-status').waitFor();
-    await guest.waitForFunction(x=>Math.abs(parseFloat(document.getElementById('bus').style.left)-x)>.12,timed.route[timed.current].x);
+    await guest.waitForFunction(x=>Math.abs(parseFloat(document.getElementById('bus').style.left)-x)>.12,beforeRide);
     await waitText(guest,'#current',timed.route[timed.current+1].name);
     await waitText(director,'#from-name',timed.route[timed.current+1].name);
     const arrived = await state();
